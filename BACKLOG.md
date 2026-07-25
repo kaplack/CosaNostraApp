@@ -122,7 +122,7 @@ Decisiones base:
 - [x] Menu de usuario con:
   - Mis pedidos.
   - Mis pizzas.
-  - Mis direcciones.
+  - Perfil y direcciones integrados.
   - Logout.
 - [x] Footer publico.
 - [x] Carta con CTA hacia constructor.
@@ -238,20 +238,34 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [x] Usar compartir nativo del dispositivo cuando el navegador lo permita.
 - [ ] Validar los destinos de compartir desde Android e iPhone.
 - [ ] Preparar compartir visual para Instagram/TikTok como captura o asset.
-  - Generar una pieza visual descargable usando la foto real aprobada de la pizza aportada por el cliente.
-  - Usar el render del builder como fallback cuando no exista una foto real aprobada.
-  - Aplicar una composicion con decoracion comic coherente con el estilo grafico de Cosa Nostra.
-  - Incluir nombre de la pizza, nombre publico del creador y marca Cosa Nostra.
-  - Generar formato vertical `1080x1920` para estados de WhatsApp, Stories y TikTok.
-  - Generar formato cuadrado `1080x1080` para publicaciones y mensajeria.
-  - Evaluar incluir QR o URL corta hacia la pagina publica de la pizza.
-  - Permitir previsualizar, descargar y compartir la imagen desde el celular.
-  - No incluir email, telefono, direccion, nombre privado ni otros datos personales.
-  - Definir una plantilla reutilizable para que todas las creaciones mantengan identidad de marca.
+  - [x] Ocultar temporalmente el boton `Crear imagen para compartir` mientras se mejora la experiencia.
+  - [ ] Retomar y pulir la plantilla visual compartible en un sprint posterior antes de volver a mostrar el boton.
+  - [x] Generar una pieza visual descargable usando la foto real aprobada de la pizza aportada por el cliente.
+  - [x] Usar el render del builder como fallback cuando no exista una foto real aprobada.
+  - [x] Aplicar una composicion con decoracion comic coherente con el estilo grafico de Cosa Nostra.
+  - [x] Incluir nombre de la pizza, nombre publico del creador y marca Cosa Nostra.
+  - [x] Generar formato vertical `1080x1920` para estados de WhatsApp, Stories y TikTok.
+  - [ ] Generar formato cuadrado `1080x1080` para publicaciones y mensajeria.
+  - [x] Incluir QR hacia la pagina publica de la pizza.
+  - [x] Permitir previsualizar, descargar y compartir la imagen desde el celular.
+  - [x] No incluir email, telefono, direccion, nombre privado ni otros datos personales.
+  - [ ] Validar descarga y compartir la imagen desde Android e iPhone.
+  - [x] Definir una plantilla reutilizable para que todas las creaciones mantengan identidad de marca.
 
 ### 1.1 Perfiles de creadores
 
 - [x] Pagina publica `/creadores/:slug`.
+- [x] Crear pagina autenticada `Mi perfil` para configurar un nombre publico reutilizable.
+- [x] Integrar perfil y direcciones en una sola pagina de cuenta con pestanas, conservando redireccion desde la ruta anterior.
+- [x] Redisenar direcciones como cards compactas con acciones por iconos, tooltip y modales para crear, editar y confirmar eliminacion.
+- [x] Usar el nombre publico del perfil en pizzas y comentarios, sin solicitarlo por cada pizza.
+- [x] Exigir nombre publico y foto real aprobada antes de permitir publicar una pizza.
+- [x] Ocultar de la comunidad publicaciones anteriores que no tengan foto aprobada o nombre publico.
+- [x] Reutilizar el post social de comunidad dentro del perfil publico del creador.
+- [x] Permitir cargar foto de perfil desde `Mi perfil`, con fallback de iniciales.
+- [x] Agregar estados y moderacion admin para fotos de perfil.
+- [ ] Aplicar la migracion `add-creator-profile-photo.sql` en el entorno objetivo.
+- [ ] Validar carga, moderacion y visualizacion del avatar en perfil y publicaciones.
 - [ ] Mostrar nombre publico, avatar y descripcion opcionales.
 - [x] Mostrar nombre publico y cantidad de pizzas publicadas.
 - [x] Mostrar pizzas publicadas por el creador con render, precio y acceso al detalle.
@@ -271,6 +285,16 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [x] Enlazar cada pizza y su creador.
 - [x] Validar funcionamiento de la galeria, navegacion y enlaces principales.
 - [ ] Completar revision visual de la galeria en varios tamaños de escritorio y celular.
+- [x] Archivar el detalle anterior tipo articulo como `PublicPizza_old.jsx` sin eliminarlo.
+- [x] Evitar que las tarjetas de comunidad naveguen al detalle anterior al tocar la foto.
+- [ ] Reemplazar el detalle anterior por una experiencia social centrada en foto, likes, comentarios, compartir y comprar.
+- [x] Crear feed social mobile-first priorizando la foto real y usando el render como fallback.
+- [x] Mostrar descripcion publica e ingredientes sin gramos ni cantidades tecnicas.
+- [x] Agregar acciones por iconos para like, comentarios, compartir y comprar.
+- [x] Mostrar contadores numericos compactos solo debajo de likes y comentarios.
+- [x] Contabilizar por pizza las unidades incluidas en pedidos no cancelados para reutilizarlas en el admin.
+- [x] Mantener oculto el contador de compras en el feed; reservarlo para estadisticas administrativas.
+- [ ] Evaluar analitica de veces compartidas; actualmente compartir no incrementa ningun contador.
 
 ### 2. Foto real de la pizza hecha
 
@@ -289,6 +313,16 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
   - No heredar automaticamente la foto real a una version modificada cuya receta pueda ser distinta.
   - Evitar crear duplicados al repetir `Guardar esta pizza` sobre el mismo producto del pedido.
 - [ ] Validar visualmente `Guardar esta pizza`, `Editar y mejorar` y carga desde el card de `Mis pizzas`.
+- [x] Redisenar `Mis pizzas` como lista de cards horizontales compactas y responsive.
+  - [x] Mostrar foto real o render, nombre, tamano, precio y estados resumidos.
+  - [x] Usar iconos con tooltip y etiquetas accesibles para carrito, receta, foto y publicacion.
+  - [x] Mover receta, gestion de foto y publicacion a modales.
+  - [x] Mantener agregar al carrito como accion inmediata con confirmacion visual.
+  - [x] Mover eliminar al menu secundario y solicitar confirmacion.
+  - [ ] Validar visualmente las cards y modales con una sesion autenticada en escritorio y celular.
+- [x] Redisenar `Mis pedidos` como cards horizontales responsive con estados y acciones por iconos con tooltip.
+  - [x] Mostrar cantidad, nombre y origen (`Carta`, `Tu creacion` o `Comunidad`) desde el snapshot del pedido.
+  - [x] Limitar el resumen a dos productos y mostrar cuantos adicionales contiene el pedido.
 - [x] Mover `Guardar pizza` fuera de la pestaña Detalle del builder.
   - Mostrar un boton con icono de guardado junto a `Agregar al carrito`.
   - Abrir un modal para solicitar el nombre de la pizza.
@@ -332,19 +366,22 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 
 ### 4. Likes
 
-- [ ] Permitir like a pizzas publicas.
+- [x] Permitir like y quitar like a pizzas publicas.
 - [x] Definir que dar like requiere login y permite uno por usuario y pizza.
-- [ ] Mostrar contador de likes.
+- [x] Mostrar contador de likes en cada publicacion.
+- [ ] Aplicar migracion social y validar likes con dos cuentas en local y produccion.
 - [ ] Ranking semanal/mensual.
 
 ### 5. Comentarios
 
-- [ ] Permitir comentarios en pizzas publicas.
-- [ ] Requerir login para comentar.
+- [x] Permitir comentarios en pizzas publicas mediante modal.
+- [x] Requerir login para comentar.
 - [ ] Moderacion admin.
 - [ ] Reportar comentario.
 - [ ] Ocultar comentarios rechazados.
-- [ ] Mantener lectura publica y requerir login para crear comentarios.
+- [x] Mantener lectura publica y requerir login para crear comentarios.
+- [x] Permitir al autor eliminar su propio comentario.
+- [ ] Aplicar migracion social y validar comentarios con varias cuentas.
 
 ## Fase Ofertas y marketing
 

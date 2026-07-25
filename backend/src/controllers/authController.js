@@ -2,8 +2,13 @@ import bcrypt from 'bcryptjs';
 import {
   createCustomer,
   findUserByEmailWithPassword,
+  User,
   toPublicUser,
+  toPublicUserWithPhoto,
+  updateCustomerProfile,
+  setCustomerProfilePhoto,
 } from '../models/userModel.js';
+import { deleteObject, uploadProfilePhoto } from '../services/s3Service.js';
 import { signAuthToken } from '../utils/auth.js';
 
 function unauthorized() {
@@ -82,9 +87,37 @@ export async function login(req, res, next) {
   }
 }
 
-export async function me(req, res) {
-  res.json({
-    status: 'success',
-    data: { user: req.user },
-  });
+export async function me(req, res, next) {
+  try {
+    const user = await User.findByPk(req.user.id);
+    res.json({ status: 'success', data: { user: await toPublicUserWithPhoto(user) } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function uploadMyProfilePhoto(req, res, next) {
+  try {
+    const profilePhotoKey = await uploadProfilePhoto({ userId: req.user.id, file: req.file });
+    const result = await setCustomerProfilePhoto(req.user.id, profilePhotoKey);
+    if (result.previousKey) await deleteObject(result.previousKey);
+    res.json({ status: 'success', data: { user: await toPublicUserWithPhoto(result.user) } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateMe(req, res, next) {
+  try {
+    const publicName = String(req.body.publicName || '').trim();
+    if (publicName.length < 2 || publicName.length > 40) {
+      throw badRequest('El nombre publico debe tener entre 2 y 40 caracteres');
+    }
+
+    await updateCustomerProfile(req.user.id, { publicName });
+    const user = await User.findByPk(req.user.id);
+    res.json({ status: 'success', data: { user: await toPublicUserWithPhoto(user) } });
+  } catch (err) {
+    next(err);
+  }
 }

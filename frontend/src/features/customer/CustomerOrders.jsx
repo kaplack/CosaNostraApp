@@ -1,11 +1,31 @@
 import { useState } from 'react';
 import { Link, redirect, useLoaderData, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { FiArrowRight, FiCreditCard, FiRefreshCw } from 'react-icons/fi';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
 import { getMyOrders } from '../../services/apiRestaurant';
 import { createMySavedPizzaFromOrder, getMySavedPizzas } from '../../services/apiCustomerPizzas';
 import { replaceCart } from '../cart/cartSlice';
 import { formatCurrency, formatDate, formatOrderStatus, formatPaymentStatus } from '../../utils/helpers';
+
+function orderStatusClass(status) {
+  if (status === 'delivered') return 'bg-green-500 text-white';
+  if (status === 'cancelled') return 'bg-[#d7261e] text-white';
+  if (status === 'preparing' || status === 'ready') return 'bg-[#1779a8] text-white';
+  return 'bg-[#f9bd16] text-stone-950';
+}
+
+function paymentStatusClass(status) {
+  if (status === 'verified' || status === 'paid') return 'bg-green-100 text-green-800';
+  if (status === 'rejected') return 'bg-red-100 text-red-800';
+  return 'bg-stone-200 text-stone-700';
+}
+
+function itemOrigin(item) {
+  if (item.sharedPizzaSlug || item.originalCreatorId) return 'Comunidad';
+  if (item.isCustom || item.customRecipe) return 'Tu creación';
+  return 'Carta';
+}
 
 function CustomerOrders() {
   const { orders, savedPizzas: initialSavedPizzas } = useLoaderData();
@@ -75,30 +95,55 @@ function CustomerOrders() {
   }
 
   return (
-    <div className="px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold">Mis pedidos</h1>
-        <p className="text-sm text-stone-500">Puedes seguir cada pedido con su código.</p>
-        <Link to="/account/addresses" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline">Mis direcciones</Link>
-        <Link to="/account/pizzas" className="ml-4 mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline">Mis pizzas</Link>
+    <div className="cn-paper min-h-full px-4 py-8">
+      <div className="mx-auto max-w-5xl">
+      <div className="mb-7">
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d7261e]">Historial de compras</p>
+        <h1 className="cn-display mt-1 text-5xl uppercase italic leading-none">Mis pedidos</h1>
+        <p className="mt-2 text-sm font-semibold text-stone-500">Revisa el estado, sigue la entrega o vuelve a pedir tus favoritos.</p>
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-md border border-stone-200 p-5">
+        <div className="border-[3px] border-stone-950 bg-[#fff8e8] p-6 shadow-[5px_5px_0_#111312]">
           <p className="text-sm text-stone-600">Aún no tienes pedidos guardados.</p>
-          <Link to="/menu" className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline">Ver carta</Link>
+          <Link to="/menu" className="mt-4 inline-block border-2 border-stone-950 bg-[#f9bd16] px-4 py-3 text-xs font-black uppercase">Ver carta</Link>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
-            <thead><tr className="border-b text-left"><th className="py-3 pr-4">Código</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Pago</th><th className="py-3 pr-4">Total</th><th className="py-3 pr-4">Fecha</th><th className="py-3 text-right">Acciones</th></tr></thead>
-            <tbody>{orders.map((order) => (
-              <tr key={order.id} className="border-b">
-                <td className="py-3 pr-4 font-semibold">{order.id}</td><td className="py-3 pr-4">{formatOrderStatus(order.status)}</td><td className="py-3 pr-4">{formatPaymentStatus(order.paymentStatus)}</td><td className="py-3 pr-4">{formatCurrency(order.orderPrice + order.priorityPrice)}</td><td className="py-3 pr-4">{formatDate(order.createdAt)}</td>
-                <td className="py-3 text-right"><div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={() => repeatOrder(order)} className="font-semibold text-green-700 hover:underline">Repetir pedido</button><Link to={`/order/${order.id}`} className="font-semibold text-blue-600 hover:underline">Ver seguimiento</Link></div></td>
-              </tr>
-            ))}</tbody>
-          </table>
+        <div className="grid gap-4">
+          {orders.map((order) => (
+            <article key={order.id} className="grid gap-4 border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[5px_5px_0_#111312] sm:grid-cols-[minmax(240px,1.2fr)_minmax(260px,1.2fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-stone-500">Pedido</p>
+                <h2 className="cn-display mt-1 text-3xl uppercase leading-none">{order.id}</h2>
+                <p className="mt-2 text-[11px] font-semibold text-stone-500">{formatDate(order.createdAt)}</p>
+                <ul className="mt-3 space-y-1.5 border-t-2 border-stone-300 pt-3">
+                  {order.cart.slice(0, 2).map((item, index) => (
+                    <li key={`${item.pizzaId || item.name}-${index}`} className="flex min-w-0 items-center gap-2 text-xs">
+                      <span className="shrink-0 font-black">{Math.max(1, Number(item.quantity) || 1)}×</span>
+                      <span className="min-w-0 flex-1 truncate font-bold" title={item.savedPizzaName || item.name}>{item.savedPizzaName || item.name}</span>
+                      <span className="shrink-0 border border-stone-950 bg-white px-1.5 py-0.5 text-[8px] font-black uppercase">{itemOrigin(item)}</span>
+                    </li>
+                  ))}
+                  {order.cart.length > 2 && <li className="text-[10px] font-black uppercase text-stone-500">+{order.cart.length - 2} {order.cart.length - 2 === 1 ? 'producto más' : 'productos más'}</li>}
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 border-y-2 border-stone-300 py-3 sm:border-x-2 sm:border-y-0 sm:px-5 sm:py-0">
+                <div>
+                  <span className={`inline-flex border-2 border-stone-950 px-2 py-1 text-[9px] font-black uppercase ${orderStatusClass(order.status)}`}>{formatOrderStatus(order.status)}</span>
+                </div>
+                <div className="text-right sm:text-left">
+                  <span className={`inline-flex border-2 border-stone-950 px-2 py-1 text-[9px] font-black uppercase ${paymentStatusClass(order.paymentStatus)}`}>{formatPaymentStatus(order.paymentStatus)}</span>
+                  <p className="mt-2 flex items-center justify-end gap-1 text-sm font-black text-[#d7261e] sm:justify-start"><FiCreditCard /> {formatCurrency(order.orderPrice + order.priorityPrice)}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <button type="button" onClick={() => repeatOrder(order)} title="Repetir pedido" aria-label={`Repetir pedido ${order.id}`} className="saved-pizza-action bg-[#f9bd16]"><FiRefreshCw /></button>
+                <Link to={`/order/${order.id}`} title="Ver seguimiento" aria-label={`Ver seguimiento del pedido ${order.id}`} className="saved-pizza-action bg-white"><FiArrowRight /></Link>
+              </div>
+            </article>
+          ))}
         </div>
       )}
 
@@ -123,6 +168,7 @@ function CustomerOrders() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

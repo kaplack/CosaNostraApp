@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom';
 import Home from './ui/Home';
 import Error from './ui/Error';
 import Menu, { loader as menuLoader } from './features/menu/Menu';
@@ -45,14 +45,14 @@ import CustomerRegister, {
 import CustomerOrders, {
   loader as customerOrdersLoader,
 } from './features/customer/CustomerOrders';
-import CustomerAddresses, {
-  loader as customerAddressesLoader,
-} from './features/customer/CustomerAddresses';
 import CustomerSavedPizzas, {
   loader as customerSavedPizzasLoader,
 } from './features/customer/CustomerSavedPizzas';
+import CustomerProfile, {
+  loader as customerProfileLoader,
+} from './features/customer/CustomerProfile';
 import PizzaBuilder from './features/builder/PizzaBuilder';
-import PublicPizza, { loader as publicPizzaLoader } from './features/community/PublicPizza';
+import PublicPizza, { loader as publicPizzaLoader } from './features/community/PublicPizza_old';
 import CreatorProfile, { loader as creatorProfileLoader } from './features/community/CreatorProfile';
 import Community, { loader as communityLoader } from './features/community/Community';
 import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
@@ -123,14 +123,18 @@ const router = createBrowserRouter([
       },
       {
         path: '/account/addresses',
-        element: <CustomerAddresses />,
-        loader: customerAddressesLoader,
-        errorElement: <Error />,
+        loader: () => redirect('/account/profile?section=addresses'),
       },
       {
         path: '/account/pizzas',
         element: <CustomerSavedPizzas />,
         loader: customerSavedPizzasLoader,
+        errorElement: <Error />,
+      },
+      {
+        path: '/account/profile',
+        element: <CustomerProfile />,
+        loader: customerProfileLoader,
         errorElement: <Error />,
       },
       //{path: '/cart', element: <Cart />},

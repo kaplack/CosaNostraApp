@@ -3,19 +3,40 @@ import { useDispatch } from 'react-redux';
 import { Link, useLoaderData, useNavigate } from 'react-router-dom';
 import { FaFacebookF, FaWhatsapp } from 'react-icons/fa';
 import { FiArrowRight, FiCheck, FiCopy, FiShare2, FiShoppingCart, FiUser } from 'react-icons/fi';
-import { getPublicPizza } from '../../services/apiCommunity';
+import {
+  getPublicPizza,
+  getPublicPizzaShareIngredientUrl,
+  getPublicPizzaSharePhotoUrl,
+} from '../../services/apiCommunity';
 import { formatCurrency } from '../../utils/helpers';
 import { addItem } from '../cart/cartSlice';
 import PizzaRecipePreview from './PizzaRecipePreview';
+import SharePizzaPosterModal from './SharePizzaPosterModal';
 import { createSharedPizzaCartItem } from './sharedPizza';
+
+const ENABLE_SHARE_POSTER = false;
 
 function PublicPizza() {
   const pizza = useLoaderData();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [shareStatus, setShareStatus] = useState('idle');
+  const [showPoster, setShowPoster] = useState(false);
   const shareUrl = typeof window === 'undefined' ? '' : window.location.href;
   const shareText = `Mira ${pizza.name}, una pizza creada por ${pizza.creator.publicName} en Cosa Nostra.`;
+  const posterPizza = {
+    ...pizza,
+    realPhotoUrl: pizza.realPhotoUrl ? getPublicPizzaSharePhotoUrl(pizza.slug) : null,
+    recipe: {
+      ...pizza.recipe,
+      items: pizza.recipe.items.map((item) => ({
+        ...item,
+        imageUrl: item.imageUrl
+          ? getPublicPizzaShareIngredientUrl(pizza.slug, item.ingredientId)
+          : null,
+      })),
+    },
+  };
 
   function orderSharedPizza() {
     dispatch(addItem(createSharedPizzaCartItem(pizza, pizza.creator)));
@@ -80,6 +101,7 @@ function PublicPizza() {
             </button>
             <div className="mt-6 border-t-[3px] border-stone-950 pt-5">
               <p className="text-xs font-black uppercase tracking-[0.16em]">Comparte esta pizza</p>
+              {ENABLE_SHARE_POSTER && <button type="button" onClick={() => setShowPoster(true)} className="cn-shadow mt-3 inline-flex w-full items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-4 py-3 text-xs font-black uppercase text-white transition hover:-translate-y-1"><FiShare2 /> Crear imagen para compartir</button>}
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
                 <button type="button" onClick={shareNative} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-[#f9bd16] px-3 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0_#111312]"><FiShare2 /> Compartir</button>
                 <a href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-green-500 px-3 py-2 text-[10px] font-black uppercase text-white shadow-[2px_2px_0_#111312]"><FaWhatsapp /> WhatsApp</a>
@@ -92,6 +114,7 @@ function PublicPizza() {
           </div>
         </div>
       </div>
+      {ENABLE_SHARE_POSTER && showPoster && <SharePizzaPosterModal pizza={posterPizza} shareUrl={shareUrl} onClose={() => setShowPoster(false)} />}
     </div>
   );
 }

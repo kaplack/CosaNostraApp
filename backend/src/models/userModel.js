@@ -1,5 +1,6 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes, Op } from 'sequelize';
 import { sequelize } from '../config/db.js';
+import { getObjectSignedUrl } from '../services/s3Service.js';
 
 export const User = sequelize.define(
   'User',
@@ -45,6 +46,22 @@ export const User = sequelize.define(
       unique: true,
       field: 'creator_slug',
     },
+    profilePhotoKey: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'profile_photo_key',
+    },
+    profilePhotoStatus: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'profile_photo_status',
+      validate: { isIn: [['pending', 'approved', 'rejected']] },
+    },
+    profilePhotoUploadedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'profile_photo_uploaded_at',
+    },
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
@@ -77,8 +94,18 @@ export function toPublicUser(user) {
     role: plain.role,
     publicName: plain.publicName,
     creatorSlug: plain.creatorSlug,
+    profilePhotoStatus: plain.profilePhotoStatus,
+    profilePhotoUrl: null,
     isActive: plain.isActive,
   };
+}
+
+export async function toPublicUserWithPhoto(user, { publicOnly = false } = {}) {
+  const result = toPublicUser(user);
+  const plain = user.get({ plain: true });
+  const canShow = plain.profilePhotoKey && (!publicOnly || plain.profilePhotoStatus === 'approved');
+  result.profilePhotoUrl = canShow ? await getObjectSignedUrl(plain.profilePhotoKey) : null;
+  return result;
 }
 
 export async function setPublicCreatorProfile(userId, publicName) {
@@ -90,6 +117,36 @@ export async function setPublicCreatorProfile(userId, publicName) {
   await user.save();
 
   return toPublicUser(user);
+}
+
+export async function updateCustomerProfile(userId, { publicName }) {
+  return setPublicCreatorProfile(userId, publicName);
+}
+
+export async function setCustomerProfilePhoto(userId, profilePhotoKey) {
+  const user = await User.findByPk(userId);
+  if (!user) return null;
+  const previousKey = user.profilePhotoKey;
+  user.profilePhotoKey = profilePhotoKey;
+  user.profilePhotoStatus = 'pending';
+  user.profilePhotoUploadedAt = new Date();
+  await user.save();
+  return { user, previousKey };
+}
+
+export async function findProfilePhotosForAdmin() {
+  return User.findAll({
+    where: { role: 'customer', profilePhotoKey: { [Op.ne]: null } },
+    order: [['profilePhotoUploadedAt', 'DESC']],
+  });
+}
+
+export async function setProfilePhotoModeration(id, status) {
+  const user = await User.findOne({ where: { id, role: 'customer' } });
+  if (!user?.profilePhotoKey) return null;
+  user.profilePhotoStatus = status;
+  await user.save();
+  return user;
 }
 
 function slugify(value) {

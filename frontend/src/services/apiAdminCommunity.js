@@ -24,3 +24,17 @@ export async function moderateAdminCommunityPhoto(id, status) {
   const { data } = await getJson(res, 'No pudimos moderar la foto');
   return data;
 }
+
+export async function getAdminProfilePhotos() {
+  const res = await fetch(`${API_URL}/admin/community/profile-photos`, { headers: headers() });
+  const { data } = await getJson(res, 'No pudimos cargar las fotos de perfil');
+  return data;
+}
+
+export async function moderateAdminProfilePhoto(id, status) {
+  const res = await fetch(`${API_URL}/admin/community/profile-photos/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ status }), headers: headers(),
+  });
+  const { data } = await getJson(res, 'No pudimos moderar la foto de perfil');
+  return data;
+}

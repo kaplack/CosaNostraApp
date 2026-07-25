@@ -1,19 +1,23 @@
+import { useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Link, useLoaderData, useNavigate } from 'react-router-dom';
+import { Link, useLoaderData } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
 import { getCommunityPizzas } from '../../services/apiCommunity';
 import { addItem } from '../cart/cartSlice';
-import CommunityPizzaCard from './CommunityPizzaCard';
+import CommunityPost from './CommunityPost';
 import { createSharedPizzaCartItem } from './sharedPizza';
 
 function Community() {
-  const pizzas = useLoaderData();
+  const loadedPizzas = useLoaderData();
+  const [pizzas, setPizzas] = useState(loadedPizzas);
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   function orderPizza(pizza) {
     dispatch(addItem(createSharedPizzaCartItem(pizza, pizza.creator)));
-    navigate('/cart');
+  }
+
+  function updatePizza(updatedPizza) {
+    setPizzas((current) => current.map((pizza) => pizza.id === updatedPizza.id ? updatedPizza : pizza));
   }
 
   return (
@@ -30,12 +34,12 @@ function Community() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-12 sm:px-10 lg:px-12">
+      <section className="mx-auto max-w-[680px] px-3 py-8 sm:px-6">
         {pizzas.length === 0 ? (
           <div className="border-[3px] border-stone-950 bg-white p-7 text-sm font-semibold shadow-[5px_5px_0_#111312]">Todavía no hay pizzas públicas. ¡Sé el primero en compartir la tuya!</div>
         ) : (
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {pizzas.map((pizza, index) => <CommunityPizzaCard key={pizza.id} pizza={pizza} onOrder={orderPizza} featured={index % 3 === 1} />)}
+          <div className="grid gap-8">
+            {pizzas.map((pizza) => <CommunityPost key={pizza.id} pizza={pizza} onOrder={orderPizza} onUpdate={updatePizza} />)}
           </div>
         )}
       </section>

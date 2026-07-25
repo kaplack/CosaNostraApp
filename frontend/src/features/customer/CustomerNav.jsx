@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiLogOut, FiMapPin, FiShoppingBag, FiUser } from 'react-icons/fi';
+import { FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { GiFullPizza } from 'react-icons/gi';
 import {
   clearCustomerSession,
+  CUSTOMER_SESSION_EVENT,
   getStoredCustomer,
 } from '../../services/apiCustomerAuth';
 
@@ -41,6 +42,14 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
     };
   }, []);
 
+  useEffect(function () {
+    function syncCustomer() {
+      setCustomer(getStoredCustomer());
+    }
+    window.addEventListener(CUSTOMER_SESSION_EVENT, syncCustomer);
+    return () => window.removeEventListener(CUSTOMER_SESSION_EVENT, syncCustomer);
+  }, []);
+
   if (variant === 'mobileMenu') {
     if (!customer) {
       return (
@@ -76,8 +85,8 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
           <Link to="/account/pizzas" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
             <GiFullPizza aria-hidden="true" /> Mis pizzas
           </Link>
-          <Link to="/account/addresses" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
-            <FiMapPin aria-hidden="true" /> Mis direcciones
+          <Link to="/account/profile" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+            <FiUser aria-hidden="true" /> Perfil y direcciones
           </Link>
           <button
             type="button"
@@ -150,11 +159,11 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
                 Mis pizzas
               </Link>
               <Link
-                to="/account/addresses"
+                to="/account/profile"
                 className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
               >
-                <FiMapPin aria-hidden="true" />
-                Mis direcciones
+                <FiUser aria-hidden="true" />
+                Perfil y direcciones
               </Link>
             </div>
           </div>

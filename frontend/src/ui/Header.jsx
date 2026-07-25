@@ -24,6 +24,15 @@ function Header() {
     [location],
   );
 
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMenuOpen]);
+
   return (
     <header className="relative z-30 border-b-[3px] border-stone-950 bg-[#f9bd16] px-3 py-3 sm:px-6">
       <div className="mx-auto max-w-[1320px]">
@@ -76,7 +85,9 @@ function Header() {
         </div>
 
         {isMenuOpen && (
-          <nav className="absolute left-3 right-3 top-full mt-3 grid gap-2 border-[3px] border-stone-950 bg-[#f9bd16] p-3 shadow-[6px_6px_0_#111312] sm:left-6 sm:right-6 md:hidden">
+          <>
+          <button type="button" onClick={() => setIsMenuOpen(false)} className="fixed inset-x-0 bottom-0 top-[67px] z-30 bg-stone-950/70 md:hidden" aria-label="Cerrar menú" />
+          <nav className="absolute left-3 right-3 top-full z-40 mt-3 grid gap-2 border-[3px] border-stone-950 bg-[#f9bd16] p-3 shadow-[6px_6px_0_#111312] sm:left-6 sm:right-6 md:hidden">
             <SearchOrder fullWidth />
             <NavLink to="/builder" className="border-2 border-stone-950 bg-stone-950 px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-yellow-300">
               Crea tu pizza
@@ -85,6 +96,7 @@ function Header() {
             <NavLink to="/comunidad" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Comunidad</NavLink>
             <CustomerNav variant="mobileMenu" onNavigate={() => setIsMenuOpen(false)} />
           </nav>
+          </>
         )}
       </div>
     </header>

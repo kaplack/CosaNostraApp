@@ -1,6 +1,7 @@
 import { API_URL } from '../config/api';
 const CUSTOMER_TOKEN_KEY = 'cosanostra_customer_token';
 const CUSTOMER_USER_KEY = 'cosanostra_customer_user';
+export const CUSTOMER_SESSION_EVENT = 'cosanostra:customer-session';
 
 async function getJson(res, fallbackMessage) {
   const body = await res.json().catch(() => null);
@@ -37,11 +38,13 @@ export function getStoredCustomer() {
 export function storeCustomerSession({ token, user }) {
   localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
   localStorage.setItem(CUSTOMER_USER_KEY, JSON.stringify(user));
+  window.dispatchEvent(new Event(CUSTOMER_SESSION_EVENT));
 }
 
 export function clearCustomerSession() {
   localStorage.removeItem(CUSTOMER_TOKEN_KEY);
   localStorage.removeItem(CUSTOMER_USER_KEY);
+  window.dispatchEvent(new Event(CUSTOMER_SESSION_EVENT));
 }
 
 export async function loginCustomer({ email, password }) {
@@ -105,5 +108,35 @@ export async function getCurrentCustomer() {
 
   storeCustomerSession({ token, user: data.user });
 
+  return data.user;
+}
+
+export async function updateCustomerProfile({ publicName }) {
+  const token = getStoredCustomerToken();
+  const res = await fetch(`${API_URL}/auth/me`, {
+    method: 'PATCH',
+    body: JSON.stringify({ publicName }),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+  const { data } = await getJson(res, 'No pudimos actualizar tu perfil');
+
+  storeCustomerSession({ token, user: data.user });
+  return data.user;
+}
+
+export async function uploadCustomerProfilePhoto(file) {
+  const token = getStoredCustomerToken();
+  const formData = new FormData();
+  formData.append('profilePhoto', file);
+  const res = await fetch(`${API_URL}/auth/me/profile-photo`, {
+    method: 'POST',
+    body: formData,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const { data } = await getJson(res, 'No pudimos subir tu foto de perfil');
+  storeCustomerSession({ token, user: data.user });
   return data.user;
 }

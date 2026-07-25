@@ -41,6 +41,24 @@ body {
   .cn-shadow {
     box-shadow: 5px 5px 0 var(--cn-ink);
   }
+
+  .saved-pizza-action {
+    display: grid;
+    height: 2.5rem;
+    width: 2.5rem;
+    place-items: center;
+    border: 2px solid var(--cn-ink);
+    font-size: 1.125rem;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .saved-pizza-action:hover,
+  .saved-pizza-action:focus-visible {
+    transform: translateY(-2px);
+    background-color: var(--cn-yellow);
+    outline: 2px solid var(--cn-blue);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {

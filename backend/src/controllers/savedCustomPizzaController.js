@@ -10,7 +10,7 @@ import {
 } from '../models/savedCustomPizzaModel.js';
 import { findOrderById } from '../models/orderModel.js';
 import { deleteObject, uploadCommunityPizzaPhoto } from '../services/s3Service.js';
-import { setPublicCreatorProfile, User } from '../models/userModel.js';
+import { User } from '../models/userModel.js';
 
 function badRequest(message) {
   const err = new Error(message);
@@ -112,22 +112,30 @@ export async function deleteMySavedPizza(req, res, next) {
 export async function updateMySavedPizzaPublication(req, res, next) {
   try {
     const isPublic = req.body.isPublic === true;
+    const publicDescription = String(req.body.publicDescription || '').trim();
+    if (publicDescription.length > 280) {
+      throw badRequest('La descripcion publica no puede superar 280 caracteres');
+    }
 
     if (isPublic) {
       const currentUser = await User.findByPk(req.user.id);
-      const publicName = String(
-        req.body.publicName || currentUser?.publicName || '',
-      ).trim();
+      const publicName = String(currentUser?.publicName || '').trim();
       if (publicName.length < 2 || publicName.length > 40) {
-        throw badRequest('El nombre publico debe tener entre 2 y 40 caracteres');
+        throw badRequest('Configura tu nombre publico en Mi perfil antes de publicar');
       }
-      await setPublicCreatorProfile(req.user.id, publicName);
+
+      const currentPizza = await findSavedCustomPizzaForUser(req.user.id, req.params.id);
+      if (!currentPizza) throw notFound('Pizza guardada no encontrada');
+      if (!currentPizza.realPhotoKey || currentPizza.realPhotoStatus !== 'approved') {
+        throw badRequest('Necesitas una foto real aprobada para publicar esta pizza');
+      }
     }
 
     const pizza = await setSavedPizzaPublication(
       req.user.id,
       req.params.id,
       isPublic,
+      publicDescription,
     );
     if (!pizza) throw notFound('Pizza guardada no encontrada');
 

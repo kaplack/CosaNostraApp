@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { redirect, useLoaderData } from 'react-router-dom';
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
-import { getAdminCommunityPhotos, moderateAdminCommunityPhoto } from '../../services/apiAdminCommunity';
+import { getAdminCommunityPhotos, getAdminProfilePhotos, moderateAdminCommunityPhoto, moderateAdminProfilePhoto } from '../../services/apiAdminCommunity';
 
 function AdminCommunity() {
-  const initialPhotos = useLoaderData();
-  const [photos, setPhotos] = useState(initialPhotos);
+  const initial = useLoaderData();
+  const [photos, setPhotos] = useState(initial.photos);
+  const [profilePhotos, setProfilePhotos] = useState(initial.profilePhotos);
   const [error, setError] = useState('');
   const [savingId, setSavingId] = useState(null);
 
@@ -15,6 +16,19 @@ function AdminCommunity() {
       setError('');
       const updated = await moderateAdminCommunityPhoto(pizza.id, status);
       setPhotos((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function moderateProfile(user, status) {
+    try {
+      setSavingId(`profile-${user.id}`);
+      setError('');
+      const updated = await moderateAdminProfilePhoto(user.id, status);
+      setProfilePhotos((current) => current.map((item) => item.id === updated.id ? updated : item));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,6 +63,11 @@ function AdminCommunity() {
           ))}
         </div>
       )}
+
+      <section className="mt-12 border-t-2 border-stone-200 pt-8">
+        <h2 className="text-2xl font-semibold">Fotos de perfil</h2>
+        {profilePhotos.length === 0 ? <p className="mt-5 rounded-md border border-stone-200 bg-white p-5 text-sm text-stone-500">No hay fotos de perfil para revisar.</p> : <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{profilePhotos.map((user) => <article key={user.id} className="rounded-md border border-stone-200 bg-white p-4 shadow-sm"><img src={user.profilePhotoUrl} alt={user.publicName || user.name} className="mx-auto aspect-square w-40 rounded-full border-2 border-stone-950 object-cover" /><h3 className="mt-4 text-center font-semibold">{user.publicName || user.name}</h3><p className="mt-1 text-center text-xs font-semibold uppercase text-stone-500">{user.profilePhotoStatus === 'pending' ? 'Pendiente' : user.profilePhotoStatus === 'approved' ? 'Aprobada' : 'Rechazada'}</p><div className="mt-4 flex justify-center gap-2"><button type="button" disabled={savingId === `profile-${user.id}`} onClick={() => moderateProfile(user, 'approved')} className="rounded-full bg-green-600 px-4 py-2 text-xs font-semibold uppercase text-white disabled:opacity-50">Aprobar</button><button type="button" disabled={savingId === `profile-${user.id}`} onClick={() => moderateProfile(user, 'rejected')} className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold uppercase text-white disabled:opacity-50">Rechazar</button></div></article>)}</div>}
+      </section>
     </div>
   );
 }
@@ -57,7 +76,8 @@ export async function loader() {
   try {
     const user = await getCurrentAdmin();
     if (!user) return redirect('/admin/login');
-    return getAdminCommunityPhotos();
+    const [photos, profilePhotos] = await Promise.all([getAdminCommunityPhotos(), getAdminProfilePhotos()]);
+    return { photos, profilePhotos };
   } catch {
     clearSession();
     return redirect('/admin/login');

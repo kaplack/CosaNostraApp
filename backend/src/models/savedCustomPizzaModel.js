@@ -55,6 +55,11 @@ export const SavedCustomPizza = sequelize.define(
       allowNull: true,
       field: 'published_at',
     },
+    publicDescription: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'public_description',
+    },
     realPhotoKey: {
       type: DataTypes.TEXT,
       allowNull: true,
@@ -112,6 +117,7 @@ function mapSavedPizza(savedPizza) {
     slug: plain.slug,
     isPublic: plain.isPublic,
     publishedAt: plain.publishedAt?.toISOString() || null,
+    publicDescription: plain.publicDescription || '',
     realPhotoKey: plain.realPhotoKey,
     realPhotoOrderId: plain.realPhotoOrderId,
     realPhotoStatus: plain.realPhotoStatus,
@@ -178,11 +184,12 @@ export async function deleteSavedCustomPizza(userId, id) {
   return withRealPhotoUrl(mapSavedPizza(pizza));
 }
 
-export async function setSavedPizzaPublication(userId, id, isPublic) {
+export async function setSavedPizzaPublication(userId, id, isPublic, publicDescription) {
   const pizza = await SavedCustomPizza.findOne({ where: { id, userId, isActive: true } });
   if (!pizza) return null;
 
   pizza.isPublic = isPublic;
+  if (publicDescription !== undefined) pizza.publicDescription = publicDescription;
   if (isPublic) {
     if (!pizza.slug) pizza.slug = `${slugify(pizza.name)}-${pizza.id}`;
     pizza.publishedAt = new Date();
@@ -194,12 +201,12 @@ export async function setSavedPizzaPublication(userId, id, isPublic) {
 
 export async function findPublicSavedPizzaBySlug(slug) {
   const pizza = await SavedCustomPizza.findOne({
-    where: { slug, isPublic: true, isActive: true },
+    where: { slug, isPublic: true, isActive: true, realPhotoStatus: 'approved', realPhotoKey: { [Op.ne]: null } },
     include: [{
       model: User,
       as: 'user',
-      attributes: ['id', 'publicName', 'creatorSlug'],
-      where: { isActive: true },
+      attributes: ['id', 'publicName', 'creatorSlug', 'profilePhotoKey', 'profilePhotoStatus'],
+      where: { isActive: true, publicName: { [Op.ne]: null } },
     }],
   });
   if (!pizza) return null;
@@ -212,6 +219,7 @@ export async function findPublicSavedPizzaBySlug(slug) {
       id: plain.user.id,
       publicName: plain.user.publicName,
       slug: plain.user.creatorSlug,
+      profilePhotoUrl: plain.user.profilePhotoStatus === 'approved' ? await getObjectSignedUrl(plain.user.profilePhotoKey) : null,
     },
   }, { publicOnly: true });
 }
@@ -219,12 +227,12 @@ export async function findPublicSavedPizzaBySlug(slug) {
 export async function findPublicCreatorBySlug(slug) {
   const creator = await User.findOne({
     where: { creatorSlug: slug, isActive: true, role: 'customer' },
-    attributes: ['id', 'publicName', 'creatorSlug'],
+    attributes: ['id', 'publicName', 'creatorSlug', 'profilePhotoKey', 'profilePhotoStatus'],
   });
   if (!creator) return null;
 
   const pizzas = await SavedCustomPizza.findAll({
-    where: { userId: creator.id, isPublic: true, isActive: true },
+    where: { userId: creator.id, isPublic: true, isActive: true, realPhotoStatus: 'approved', realPhotoKey: { [Op.ne]: null } },
     order: [['publishedAt', 'DESC']],
   });
 
@@ -233,6 +241,7 @@ export async function findPublicCreatorBySlug(slug) {
       id: creator.id,
       publicName: creator.publicName,
       slug: creator.creatorSlug,
+      profilePhotoUrl: creator.profilePhotoStatus === 'approved' ? await getObjectSignedUrl(creator.profilePhotoKey) : null,
     },
     pizzas: await Promise.all(pizzas.map((pizza) => withRealPhotoUrl(mapSavedPizza(pizza), { publicOnly: true }))),
   };
@@ -240,12 +249,12 @@ export async function findPublicCreatorBySlug(slug) {
 
 export async function findPublicCommunityPizzas(limit = 24) {
   const pizzas = await SavedCustomPizza.findAll({
-    where: { isPublic: true, isActive: true },
+    where: { isPublic: true, isActive: true, realPhotoStatus: 'approved', realPhotoKey: { [Op.ne]: null } },
     include: [{
       model: User,
       as: 'user',
-      attributes: ['id', 'publicName', 'creatorSlug'],
-      where: { isActive: true, role: 'customer' },
+      attributes: ['id', 'publicName', 'creatorSlug', 'profilePhotoKey', 'profilePhotoStatus'],
+      where: { isActive: true, role: 'customer', publicName: { [Op.ne]: null } },
     }],
     order: [['publishedAt', 'DESC']],
     limit,
@@ -260,6 +269,7 @@ export async function findPublicCommunityPizzas(limit = 24) {
         id: plain.user.id,
         publicName: plain.user.publicName,
         slug: plain.user.creatorSlug,
+        profilePhotoUrl: plain.user.profilePhotoStatus === 'approved' ? await getObjectSignedUrl(plain.user.profilePhotoKey) : null,
       },
     }, { publicOnly: true });
   }));
@@ -280,7 +290,11 @@ export async function findMatchingSavedPizza(userId, recipe) {
 export async function setSavedPizzaRealPhoto(userId, id, payload) {
   const pizza = await SavedCustomPizza.findOne({ where: { id, userId, isActive: true } });
   if (!pizza) return null;
-  Object.assign(pizza, payload, { realPhotoStatus: 'pending', realPhotoUploadedAt: new Date() });
+  Object.assign(pizza, payload, {
+    isPublic: false,
+    realPhotoStatus: 'pending',
+    realPhotoUploadedAt: new Date(),
+  });
   await pizza.save();
   return withRealPhotoUrl(mapSavedPizza(pizza));
 }
@@ -304,6 +318,7 @@ export async function setRealPhotoModeration(id, status) {
   const pizza = await SavedCustomPizza.findOne({ where: { id, realPhotoKey: { [Op.ne]: null } } });
   if (!pizza) return null;
   pizza.realPhotoStatus = status;
+  if (status !== 'approved') pizza.isPublic = false;
   await pizza.save();
   return withRealPhotoUrl(mapSavedPizza(pizza));
 }

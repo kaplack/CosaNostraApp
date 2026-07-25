@@ -6,6 +6,7 @@ import { PaymentSetting } from './paymentSettingModel.js';
 import { PizzaSize } from './pizzaSizeModel.js';
 import { SavedCustomPizza } from './savedCustomPizzaModel.js';
 import { User } from './userModel.js';
+import { PizzaComment, PizzaLike } from './communitySocialModel.js';
 
 export {
   CustomerAddress,
@@ -17,4 +18,6 @@ export {
   PizzaSize,
   SavedCustomPizza,
   User,
+  PizzaComment,
+  PizzaLike,
 };

@@ -4,6 +4,8 @@ import {
   findPublicSavedPizzaBySlug,
 } from '../models/savedCustomPizzaModel.js';
 import { findIngredientsByIds } from '../models/ingredientModel.js';
+import { getObject } from '../services/s3Service.js';
+import { addSocialDataToPizzas } from './communitySocialController.js';
 
 function notFound(message) {
   const err = new Error(message);
@@ -18,7 +20,8 @@ export async function listPublicPizzas(req, res, next) {
       ? Math.min(Math.max(requestedLimit, 1), 48)
       : 24;
     const pizzas = await findPublicCommunityPizzas(limit);
-    res.json({ status: 'success', data: await enrichRecipes(pizzas) });
+    const enriched = await enrichRecipes(pizzas);
+    res.json({ status: 'success', data: await addSocialDataToPizzas(enriched, req.user?.id) });
   } catch (err) {
     next(err);
   }
@@ -46,7 +49,55 @@ export async function getPublicPizza(req, res, next) {
       }),
     };
 
-    res.json({ status: 'success', data: { ...pizza, recipe } });
+    const [withSocial] = await addSocialDataToPizzas([{ ...pizza, recipe }], req.user?.id);
+    res.json({ status: 'success', data: withSocial });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function sendPublicImage(res, key) {
+  const object = await getObject(key);
+  if (!object?.Body) throw notFound('Imagen publica no encontrada');
+
+  res.set({
+    'Content-Type': object.ContentType || 'application/octet-stream',
+    'Cache-Control': 'public, max-age=3600',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  });
+
+  if (typeof object.Body.pipe === 'function') {
+    object.Body.pipe(res);
+    return;
+  }
+
+  res.send(Buffer.from(await object.Body.transformToByteArray()));
+}
+
+export async function getPublicPizzaSharePhoto(req, res, next) {
+  try {
+    const pizza = await findPublicSavedPizzaBySlug(req.params.slug);
+    if (!pizza || pizza.realPhotoStatus !== 'approved' || !pizza.realPhotoKey) {
+      throw notFound('Foto publica no encontrada');
+    }
+    await sendPublicImage(res, pizza.realPhotoKey);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPublicPizzaShareIngredient(req, res, next) {
+  try {
+    const pizza = await findPublicSavedPizzaBySlug(req.params.slug);
+    const ingredientId = Number.parseInt(req.params.ingredientId, 10);
+    const belongsToRecipe = pizza?.recipe.items.some(
+      (item) => Number(item.ingredientId) === ingredientId,
+    );
+    if (!pizza || !belongsToRecipe) throw notFound('Ingrediente publico no encontrado');
+
+    const [ingredient] = await findIngredientsByIds([ingredientId]);
+    if (!ingredient?.imageKey) throw notFound('Imagen de ingrediente no encontrada');
+    await sendPublicImage(res, ingredient.imageKey);
   } catch (err) {
     next(err);
   }
@@ -88,7 +139,7 @@ export async function getPublicCreator(req, res, next) {
     const pizzas = await enrichRecipes(profile.pizzas);
     res.json({
       status: 'success',
-      data: { creator: profile.creator, pizzas },
+      data: { creator: profile.creator, pizzas: await addSocialDataToPizzas(pizzas, req.user?.id) },
     });
   } catch (err) {
     next(err);
