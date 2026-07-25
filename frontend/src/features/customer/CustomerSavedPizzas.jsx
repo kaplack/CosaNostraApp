@@ -5,7 +5,9 @@ import {
   deleteMySavedPizza,
   getMySavedPizzas,
   updateMySavedPizzaPublication,
+  uploadMyPizzaRealPhoto,
 } from '../../services/apiCustomerPizzas';
+import { getMyOrders } from '../../services/apiRestaurant';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
 import { addItem } from '../cart/cartSlice';
 import { formatCurrency } from '../../utils/helpers';
@@ -38,6 +40,8 @@ function CustomerSavedPizzas() {
   const [error, setError] = useState('');
   const [publicationNames, setPublicationNames] = useState({});
   const [publicationStatus, setPublicationStatus] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [uploadingPhotoId, setUploadingPhotoId] = useState(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -49,11 +53,41 @@ function CustomerSavedPizzas() {
     try {
       setStatus('loading');
       setError('');
-      setPizzas(await getMySavedPizzas());
+      const [nextPizzas, nextOrders] = await Promise.all([getMySavedPizzas(), getMyOrders()]);
+      setPizzas(nextPizzas);
+      setOrders(nextOrders);
       setStatus('idle');
     } catch (err) {
       setError(err.message);
       setStatus('error');
+    }
+  }
+
+  function deliveredOrderForPizza(pizza) {
+    return orders.find((order) =>
+      order.status === 'delivered' && order.cart.some((item) =>
+        Number(item.savedPizzaId) === Number(pizza.id) ||
+        (item.isCustom && JSON.stringify(item.customRecipe) === JSON.stringify(pizza.recipe)),
+      ),
+    );
+  }
+
+  async function uploadRealPhoto(pizza, file) {
+    if (!file) return;
+    const order = deliveredOrderForPizza(pizza);
+    if (!order) {
+      setError('La foto se habilita cuando esta pizza forma parte de un pedido entregado.');
+      return;
+    }
+    try {
+      setUploadingPhotoId(pizza.id);
+      setError('');
+      const updated = await uploadMyPizzaRealPhoto(pizza.id, order.id, file);
+      setPizzas((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingPhotoId(null);
     }
   }
 
@@ -195,6 +229,19 @@ function CustomerSavedPizzas() {
               </div>
 
               <div className="mt-4 border-t-2 border-stone-200 pt-4">
+                <div className="mb-4 border-b-2 border-stone-200 pb-4">
+                  <p className="text-xs font-black uppercase tracking-[0.12em]">Foto real</p>
+                  {pizza.realPhotoUrl && <img src={pizza.realPhotoUrl} alt={`Foto real de ${pizza.name}`} className="mt-3 h-40 w-full border-2 border-stone-950 object-cover" />}
+                  {pizza.realPhotoStatus && <p className="mt-2 text-xs font-bold uppercase text-stone-600">{pizza.realPhotoStatus === 'pending' ? 'En revisión' : pizza.realPhotoStatus === 'approved' ? 'Aprobada' : 'No aprobada; puedes reemplazarla'}</p>}
+                  {deliveredOrderForPizza(pizza) ? (
+                    <label className="mt-3 inline-flex cursor-pointer border-2 border-stone-950 bg-[#f9bd16] px-3 py-2 text-xs font-black uppercase disabled:opacity-50">
+                      {uploadingPhotoId === pizza.id ? 'Subiendo...' : pizza.realPhotoKey ? 'Cambiar foto' : 'Tomar o elegir foto'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={uploadingPhotoId !== null} onChange={(event) => uploadRealPhoto(pizza, event.target.files?.[0])} className="sr-only" />
+                    </label>
+                  ) : (
+                    <p className="mt-2 text-xs text-stone-500">Disponible después de recibir un pedido con esta pizza.</p>
+                  )}
+                </div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-black uppercase tracking-[0.12em]">

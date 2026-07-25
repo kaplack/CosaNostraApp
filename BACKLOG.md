@@ -262,8 +262,33 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 
 ### 2. Foto real de la pizza hecha
 
-- [ ] Permitir al cliente subir foto real de una pizza recibida.
-- [ ] Solo permitir subir foto desde pedido propio.
+- [x] Permitir al cliente tomar o elegir una foto real de una pizza recibida.
+- [x] Solo permitir subir foto desde pedido propio, autenticado y entregado.
+- [x] Validar en backend que la pizza guardada forme parte del pedido.
+- [x] Implementar `Recrear desde pedido` para pizzas personalizadas de pedidos entregados.
+  - Recuperar la receta exacta desde `customRecipe` del snapshot sin modificar el pedido historico.
+  - Ofrecer `Guardar esta pizza` para conservarla exactamente como fue recibida.
+  - Solicitar un nombre, crearla en `Mis pizzas` y vincularla con el pedido entregado.
+  - Habilitar inmediatamente la carga de foto real y su posterior publicacion.
+  - Ofrecer `Editar y mejorar` para abrir el builder con tamano, ingredientes, cantidades y zonas precargados.
+  - Guardar los cambios como una nueva pizza o version, sin sobrescribir la receta original.
+  - Recalcular el precio con los precios vigentes al abrir o confirmar la nueva version.
+  - Advertir y exigir reemplazar o quitar ingredientes que ya no esten disponibles.
+  - No heredar automaticamente la foto real a una version modificada cuya receta pueda ser distinta.
+  - Evitar crear duplicados al repetir `Guardar esta pizza` sobre el mismo producto del pedido.
+- [ ] Validar visualmente `Guardar esta pizza`, `Editar y mejorar` y carga desde el card de `Mis pizzas`.
+- [x] Mover `Guardar pizza` fuera de la pestaña Detalle del builder.
+  - Mostrar un boton con icono de guardado junto a `Agregar al carrito`.
+  - Abrir un modal para solicitar el nombre de la pizza.
+  - Mantener la accion accesible en movil y escritorio.
+- [x] Guardar foto en S3 con estado `pending`, `approved` o `rejected`.
+- [x] Crear moderacion de fotos desde el Admin.
+- [x] Usar la foto aprobada como portada en Home y galeria de comunidad.
+- [x] Aplicar migracion de campos de foto real en Neon (`cosanostra-prod` / `production` / `cosanostra`).
+- [x] Validar localmente subida, moderacion y publicacion en Home, comunidad y pagina individual.
+- [ ] Validar captura con camara y seleccion desde galeria en Android e iPhone.
+- [x] Mostrar la foto real aprobada en la pagina publica individual.
+- [ ] Usar la foto real como vista previa enriquecida al compartir en redes.
 - [ ] Asociar foto a:
   - Usuario.
   - Pedido.

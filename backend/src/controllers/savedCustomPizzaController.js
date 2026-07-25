@@ -2,9 +2,14 @@ import {
   createSavedCustomPizza,
   deleteSavedCustomPizza,
   findSavedCustomPizzas,
+  findSavedCustomPizzaForUser,
+  findMatchingSavedPizza,
+  setSavedPizzaRealPhoto,
   setSavedPizzaPublication,
   updateSavedCustomPizza,
 } from '../models/savedCustomPizzaModel.js';
+import { findOrderById } from '../models/orderModel.js';
+import { deleteObject, uploadCommunityPizzaPhoto } from '../services/s3Service.js';
 import { setPublicCreatorProfile, User } from '../models/userModel.js';
 
 function badRequest(message) {
@@ -127,6 +132,80 @@ export async function updateMySavedPizzaPublication(req, res, next) {
     if (!pizza) throw notFound('Pizza guardada no encontrada');
 
     res.json({ status: 'success', data: pizza });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function uploadMySavedPizzaRealPhoto(req, res, next) {
+  try {
+    const pizza = await findSavedCustomPizzaForUser(req.user.id, req.params.id);
+    if (!pizza) throw notFound('Pizza guardada no encontrada');
+
+    const orderId = String(req.body.orderId || '').trim().toUpperCase();
+    const order = await findOrderById(orderId);
+    if (!order || order.userId !== req.user.id) {
+      throw badRequest('El pedido no pertenece a tu cuenta');
+    }
+    if (order.status !== 'delivered') {
+      throw badRequest('Puedes subir la foto cuando el pedido haya sido entregado');
+    }
+    const pizzaWasOrdered = order.cart.some((item) =>
+      Number(item.savedPizzaId) === Number(pizza.id) ||
+      (item.isCustom && JSON.stringify(item.customRecipe) === JSON.stringify(pizza.recipe)),
+    );
+    if (!pizzaWasOrdered) {
+      throw badRequest('Esta pizza no forma parte del pedido indicado');
+    }
+
+    const previousKey = pizza.realPhotoKey;
+    const realPhotoKey = await uploadCommunityPizzaPhoto({
+      pizzaId: pizza.id,
+      orderId,
+      file: req.file,
+    });
+    const updatedPizza = await setSavedPizzaRealPhoto(req.user.id, pizza.id, {
+      realPhotoKey,
+      realPhotoOrderId: orderId,
+    });
+    if (previousKey) await deleteObject(previousKey);
+
+    res.json({ status: 'success', data: updatedPizza });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createMySavedPizzaFromOrder(req, res, next) {
+  try {
+    const orderId = String(req.body.orderId || '').trim().toUpperCase();
+    const itemId = String(req.body.itemId || '');
+    const name = String(req.body.name || '').trim();
+    if (name.length < 2 || name.length > 50) {
+      throw badRequest('El nombre debe tener entre 2 y 50 caracteres');
+    }
+
+    const order = await findOrderById(orderId);
+    if (!order || order.userId !== req.user.id) throw badRequest('El pedido no pertenece a tu cuenta');
+    if (order.status !== 'delivered') throw badRequest('Puedes recrear la pizza cuando el pedido haya sido entregado');
+
+    const item = order.cart.find((cartItem) => String(cartItem.pizzaId) === itemId);
+    if (!item?.isCustom || !validateRecipe(item.customRecipe)) {
+      throw badRequest('La pizza personalizada no se encontro en el pedido');
+    }
+
+    const existing = await findMatchingSavedPizza(req.user.id, item.customRecipe);
+    if (existing) {
+      return res.json({ status: 'success', data: existing, reused: true });
+    }
+
+    const pizza = await createSavedCustomPizza(req.user.id, {
+      name,
+      baseName: item.baseName || `Pizza personalizada ${item.customRecipe.size.name}`,
+      recipe: item.customRecipe,
+      estimatedPrice: Number(item.unitPrice),
+    });
+    res.status(201).json({ status: 'success', data: pizza, reused: false });
   } catch (err) {
     next(err);
   }

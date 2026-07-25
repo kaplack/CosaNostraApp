@@ -64,3 +64,25 @@ export async function updateMySavedPizzaPublication(id, payload) {
 
   return data;
 }
+
+export async function uploadMyPizzaRealPhoto(id, orderId, file) {
+  const formData = new FormData();
+  formData.append('orderId', orderId);
+  formData.append('realPhoto', file);
+  const token = getStoredCustomerToken();
+  const res = await fetch(`${API_URL}/customer/pizzas/${id}/real-photo`, {
+    method: 'POST',
+    body: formData,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const { data } = await getJson(res, 'No pudimos subir la foto');
+  return data;
+}
+
+export async function createMySavedPizzaFromOrder(payload) {
+  const res = await fetch(`${API_URL}/customer/pizzas/from-order`, {
+    method: 'POST', body: JSON.stringify(payload), headers: authHeaders(),
+  });
+  const body = await getJson(res, 'No pudimos guardar la pizza desde el pedido');
+  return body;
+}

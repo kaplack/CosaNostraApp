@@ -193,6 +193,31 @@ export async function uploadIngredientSelectorImage({ ingredientId, file }) {
   return key;
 }
 
+export async function uploadCommunityPizzaPhoto({ pizzaId, orderId, file }) {
+  assertValidImage(file);
+
+  if (!isS3Configured()) {
+    const err = new Error('S3 no esta configurado');
+    err.statusCode = 500;
+    throw err;
+  }
+
+  const extension = extensionByMimeType[file.mimetype];
+  const key = `${env.awsS3CommunityPrefix}/${pizzaId}-${orderId}-${randomUUID()}.${extension}`;
+
+  await sendS3(
+    new PutObjectCommand({
+      Bucket: env.awsS3Bucket,
+      Key: key,
+      Body: file.buffer,
+      ContentType: file.mimetype,
+    }),
+    key
+  );
+
+  return key;
+}
+
 export async function deleteObject(key) {
   if (!key || !isS3Configured()) return;
 

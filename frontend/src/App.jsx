@@ -55,6 +55,7 @@ import PizzaBuilder from './features/builder/PizzaBuilder';
 import PublicPizza, { loader as publicPizzaLoader } from './features/community/PublicPizza';
 import CreatorProfile, { loader as creatorProfileLoader } from './features/community/CreatorProfile';
 import Community, { loader as communityLoader } from './features/community/Community';
+import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
 
 const router = createBrowserRouter([
   {
@@ -176,6 +177,11 @@ const router = createBrowserRouter([
         path: 'ingredients',
         element: <AdminIngredients />,
         loader: adminIngredientsLoader,
+      },
+      {
+        path: 'community',
+        element: <AdminCommunity />,
+        loader: adminCommunityLoader,
       },
     ],
   },

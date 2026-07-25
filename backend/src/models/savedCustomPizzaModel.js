@@ -1,6 +1,7 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes, Op } from 'sequelize';
 import { sequelize } from '../config/db.js';
 import { User } from './userModel.js';
+import { getObjectSignedUrl } from '../services/s3Service.js';
 
 export const SavedCustomPizza = sequelize.define(
   'SavedCustomPizza',
@@ -54,6 +55,27 @@ export const SavedCustomPizza = sequelize.define(
       allowNull: true,
       field: 'published_at',
     },
+    realPhotoKey: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'real_photo_key',
+    },
+    realPhotoOrderId: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'real_photo_order_id',
+    },
+    realPhotoStatus: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'real_photo_status',
+      validate: { isIn: [['pending', 'approved', 'rejected']] },
+    },
+    realPhotoUploadedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'real_photo_uploaded_at',
+    },
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
@@ -90,9 +112,22 @@ function mapSavedPizza(savedPizza) {
     slug: plain.slug,
     isPublic: plain.isPublic,
     publishedAt: plain.publishedAt?.toISOString() || null,
+    realPhotoKey: plain.realPhotoKey,
+    realPhotoOrderId: plain.realPhotoOrderId,
+    realPhotoStatus: plain.realPhotoStatus,
+    realPhotoUploadedAt: plain.realPhotoUploadedAt?.toISOString() || null,
+    realPhotoUrl: null,
     isActive: plain.isActive,
     createdAt: plain.createdAt.toISOString(),
     updatedAt: plain.updatedAt.toISOString(),
+  };
+}
+
+async function withRealPhotoUrl(pizza, { publicOnly = false } = {}) {
+  const canShow = pizza.realPhotoKey && (!publicOnly || pizza.realPhotoStatus === 'approved');
+  return {
+    ...pizza,
+    realPhotoUrl: canShow ? await getObjectSignedUrl(pizza.realPhotoKey) : null,
   };
 }
 
@@ -111,7 +146,7 @@ export async function findSavedCustomPizzas(userId) {
     order: [['createdAt', 'DESC']],
   });
 
-  return pizzas.map(mapSavedPizza);
+  return Promise.all(pizzas.map((pizza) => withRealPhotoUrl(mapSavedPizza(pizza))));
 }
 
 export async function createSavedCustomPizza(userId, payload) {
@@ -120,7 +155,7 @@ export async function createSavedCustomPizza(userId, payload) {
     ...payload,
   });
 
-  return mapSavedPizza(pizza);
+  return withRealPhotoUrl(mapSavedPizza(pizza));
 }
 
 export async function updateSavedCustomPizza(userId, id, payload) {
@@ -130,7 +165,7 @@ export async function updateSavedCustomPizza(userId, id, payload) {
   Object.assign(pizza, payload);
   await pizza.save();
 
-  return mapSavedPizza(pizza);
+  return withRealPhotoUrl(mapSavedPizza(pizza));
 }
 
 export async function deleteSavedCustomPizza(userId, id) {
@@ -140,7 +175,7 @@ export async function deleteSavedCustomPizza(userId, id) {
   pizza.isActive = false;
   await pizza.save();
 
-  return mapSavedPizza(pizza);
+  return withRealPhotoUrl(mapSavedPizza(pizza));
 }
 
 export async function setSavedPizzaPublication(userId, id, isPublic) {
@@ -154,7 +189,7 @@ export async function setSavedPizzaPublication(userId, id, isPublic) {
   }
   await pizza.save();
 
-  return mapSavedPizza(pizza);
+  return withRealPhotoUrl(mapSavedPizza(pizza));
 }
 
 export async function findPublicSavedPizzaBySlug(slug) {
@@ -171,14 +206,14 @@ export async function findPublicSavedPizzaBySlug(slug) {
 
   const mapped = mapSavedPizza(pizza);
   const plain = pizza.get({ plain: true });
-  return {
+  return withRealPhotoUrl({
     ...mapped,
     creator: {
       id: plain.user.id,
       publicName: plain.user.publicName,
       slug: plain.user.creatorSlug,
     },
-  };
+  }, { publicOnly: true });
 }
 
 export async function findPublicCreatorBySlug(slug) {
@@ -199,7 +234,7 @@ export async function findPublicCreatorBySlug(slug) {
       publicName: creator.publicName,
       slug: creator.creatorSlug,
     },
-    pizzas: pizzas.map(mapSavedPizza),
+    pizzas: await Promise.all(pizzas.map((pizza) => withRealPhotoUrl(mapSavedPizza(pizza), { publicOnly: true }))),
   };
 }
 
@@ -216,16 +251,59 @@ export async function findPublicCommunityPizzas(limit = 24) {
     limit,
   });
 
-  return pizzas.map((pizza) => {
+  return Promise.all(pizzas.map(async (pizza) => {
     const mapped = mapSavedPizza(pizza);
     const plain = pizza.get({ plain: true });
-    return {
+    return withRealPhotoUrl({
       ...mapped,
       creator: {
         id: plain.user.id,
         publicName: plain.user.publicName,
         slug: plain.user.creatorSlug,
       },
-    };
+    }, { publicOnly: true });
+  }));
+}
+
+export async function findSavedCustomPizzaForUser(userId, id) {
+  const pizza = await SavedCustomPizza.findOne({ where: { id, userId, isActive: true } });
+  return pizza ? withRealPhotoUrl(mapSavedPizza(pizza)) : null;
+}
+
+export async function findMatchingSavedPizza(userId, recipe) {
+  const pizzas = await SavedCustomPizza.findAll({ where: { userId, isActive: true } });
+  const serializedRecipe = JSON.stringify(recipe);
+  const pizza = pizzas.find((item) => JSON.stringify(item.recipe) === serializedRecipe);
+  return pizza ? withRealPhotoUrl(mapSavedPizza(pizza)) : null;
+}
+
+export async function setSavedPizzaRealPhoto(userId, id, payload) {
+  const pizza = await SavedCustomPizza.findOne({ where: { id, userId, isActive: true } });
+  if (!pizza) return null;
+  Object.assign(pizza, payload, { realPhotoStatus: 'pending', realPhotoUploadedAt: new Date() });
+  await pizza.save();
+  return withRealPhotoUrl(mapSavedPizza(pizza));
+}
+
+export async function findCommunityPhotosForAdmin() {
+  const pizzas = await SavedCustomPizza.findAll({
+    where: { realPhotoKey: { [Op.ne]: null } },
+    include: [{ model: User, as: 'user', attributes: ['id', 'publicName'] }],
+    order: [['realPhotoUploadedAt', 'DESC']],
   });
+  return Promise.all(pizzas.map(async (pizza) => {
+    const plain = pizza.get({ plain: true });
+    return {
+      ...await withRealPhotoUrl(mapSavedPizza(pizza)),
+      creator: { id: plain.user.id, publicName: plain.user.publicName },
+    };
+  }));
+}
+
+export async function setRealPhotoModeration(id, status) {
+  const pizza = await SavedCustomPizza.findOne({ where: { id, realPhotoKey: { [Op.ne]: null } } });
+  if (!pizza) return null;
+  pizza.realPhotoStatus = status;
+  await pizza.save();
+  return withRealPhotoUrl(mapSavedPizza(pizza));
 }

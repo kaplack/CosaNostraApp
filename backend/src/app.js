@@ -18,6 +18,7 @@ import menuRoutes from './routes/menuRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentSettingRoutes from './routes/paymentSettingRoutes.js';
 import communityRoutes from './routes/communityRoutes.js';
+import adminCommunityRoutes from './routes/adminCommunityRoutes.js';
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use('/api/admin/orders', adminOrderRoutes);
 app.use('/api/admin/payment-settings', adminPaymentSettingRoutes);
 app.use('/api/admin/pizza-sizes', adminPizzaSizeRoutes);
 app.use('/api/admin/ingredients', adminIngredientRoutes);
+app.use('/api/admin/community', adminCommunityRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

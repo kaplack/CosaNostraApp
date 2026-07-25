@@ -24,7 +24,11 @@ function PublicPizza() {
         <div className="mt-5 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div className="relative border-[4px] border-stone-950 bg-[#f9bd16] p-5 shadow-[8px_8px_0_#111312] sm:p-8">
             <div className="absolute left-4 top-4 z-10 border-2 border-stone-950 bg-[#d7261e] px-3 py-1 text-[10px] font-black uppercase text-white">Creación de la comunidad</div>
-            <PizzaRecipePreview recipe={pizza.recipe} className="max-w-[560px]" />
+            {pizza.realPhotoUrl ? (
+              <img src={pizza.realPhotoUrl} alt={`Pizza real ${pizza.name}`} className="mx-auto aspect-square w-full max-w-[560px] border-[3px] border-stone-950 object-cover shadow-[5px_5px_0_#111312]" />
+            ) : (
+              <PizzaRecipePreview recipe={pizza.recipe} className="max-w-[560px]" />
+            )}
           </div>
 
           <div>

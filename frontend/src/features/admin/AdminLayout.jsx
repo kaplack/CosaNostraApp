@@ -16,6 +16,7 @@ const navigationItems = [
   { to: '/admin/ingredients', label: 'Insumos' },
   { to: '/admin/sizes', label: 'Tamanos' },
   { to: '/admin/payments', label: 'Pagos' },
+  { to: '/admin/community', label: 'Comunidad' },
 ];
 
 function AdminSidebar({ onNavigate }) {

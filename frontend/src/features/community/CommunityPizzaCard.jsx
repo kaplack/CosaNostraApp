@@ -7,7 +7,11 @@ function CommunityPizzaCard({ pizza, onOrder, featured = false }) {
   return (
     <article className={`overflow-hidden border-[4px] border-stone-950 bg-[#fff8e8] shadow-[6px_6px_0_#111312] ${featured ? 'md:-translate-y-2 md:rotate-1' : ''}`}>
       <Link to={`/p/${pizza.slug}`} className="block border-b-[3px] border-stone-950 bg-[#f9bd16] p-4 transition hover:bg-yellow-300">
-        <PizzaRecipePreview recipe={pizza.recipe} className="max-w-[280px]" />
+        {pizza.realPhotoUrl ? (
+          <img src={pizza.realPhotoUrl} alt={`Pizza real ${pizza.name}`} className="mx-auto aspect-square w-full max-w-[280px] border-[3px] border-stone-950 object-cover shadow-[4px_4px_0_#111312]" />
+        ) : (
+          <PizzaRecipePreview recipe={pizza.recipe} className="max-w-[280px]" />
+        )}
       </Link>
       <div className="p-4">
         <h3 className="cn-display text-3xl uppercase italic leading-none">{pizza.name}</h3>

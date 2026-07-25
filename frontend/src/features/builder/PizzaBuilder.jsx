@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Link, useLocation } from 'react-router-dom';
 import {
   FiArrowLeft,
   FiCircle,
@@ -8,6 +9,8 @@ import {
   FiPackage,
   FiPlus,
   FiShoppingCart,
+  FiSave,
+  FiX,
 } from 'react-icons/fi';
 import {
   GiCarrot,
@@ -293,6 +296,8 @@ function createCustomCartItem({
 
 function PizzaBuilder() {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const recipeFromOrder = location.state?.recipeFromOrder || null;
   const customer = getStoredCustomer();
   const [sizes, setSizes] = useState([]);
   const [ingredients, setIngredients] = useState([]);
@@ -307,6 +312,7 @@ function PizzaBuilder() {
   const [saveStatus, setSaveStatus] = useState('idle');
   const [saveMessage, setSaveMessage] = useState('');
   const [lastSavedPizza, setLastSavedPizza] = useState(null);
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('pizza');
   const [mobileStep, setMobileStep] = useState('categories');
   const [mobileIngredientId, setMobileIngredientId] = useState(null);
@@ -323,8 +329,28 @@ function PizzaBuilder() {
 
         setSizes(nextSizes);
         setIngredients(nextIngredients);
-        setSelectedSizeId(String(nextSizes[0]?.id || ''));
+        const matchingSize = recipeFromOrder
+          ? nextSizes.find((size) =>
+              String(size.id) === String(recipeFromOrder.size?.id) ||
+              Number(size.diameterCm) === Number(recipeFromOrder.size?.diameterCm),
+            )
+          : null;
+        setSelectedSizeId(String(matchingSize?.id || nextSizes[0]?.id || ''));
         setSelections(() => {
+          if (recipeFromOrder) {
+            return recipeFromOrder.items.reduce((next, item) => {
+              const ingredient = nextIngredients.find((candidate) => candidate.id === item.ingredientId);
+              if (!ingredient) return next;
+              const area = ingredient.supportsPartialArea ? item.area : 'whole';
+              next[selectionKey(ingredient.id, area)] = {
+                ingredientId: ingredient.id,
+                area,
+                portions: Math.min(item.portions, ingredient.maxPortions),
+                batches: item.batches?.length ? item.batches : [{ seed: createBatchSeed(ingredient.id, area), portions: Math.min(item.portions, ingredient.maxPortions) }],
+              };
+              return next;
+            }, {});
+          }
           const base = nextIngredients.find((item) => item.category === 'base');
           if (!base) return {};
 
@@ -337,6 +363,13 @@ function PizzaBuilder() {
             },
           };
         });
+        if (recipeFromOrder) {
+          const unavailableCount = recipeFromOrder.items.filter((item) => !nextIngredients.some((ingredient) => ingredient.id === item.ingredientId)).length;
+          setSaveName(location.state?.suggestedName || '');
+          setSaveMessage(unavailableCount > 0
+            ? `${unavailableCount} ingrediente(s) ya no están disponibles y fueron retirados. Revisa la receta antes de guardar o pedir.`
+            : `Receta del pedido ${location.state?.sourceOrderId || ''} cargada con precios actuales.`);
+        }
         setStatus('idle');
       } catch (err) {
         setError(err.message);
@@ -345,7 +378,7 @@ function PizzaBuilder() {
     }
 
     loadBuilderData();
-  }, []);
+  }, [location.state?.sourceOrderId, location.state?.suggestedName, recipeFromOrder]);
 
   const selectedSize = sizes.find((size) => String(size.id) === selectedSizeId);
 
@@ -514,6 +547,7 @@ function PizzaBuilder() {
       setSaveName('');
       setCartMessage('');
       setSaveMessage('Pizza guardada. Puedes agregarla al carrito cuando quieras.');
+      setIsSaveModalOpen(false);
       setSaveStatus('idle');
     } catch (err) {
       setSaveMessage(err.message);
@@ -667,12 +701,15 @@ function PizzaBuilder() {
           <Button type="small" onClick={handleAddCustomPizzaToCart}>
             Agregar al carrito
           </Button>
+          <button type="button" onClick={() => setIsSaveModalOpen(true)} className="grid h-10 w-10 place-items-center border-2 border-stone-950 bg-[#f9bd16] text-lg shadow-[2px_2px_0_#111312]" aria-label="Guardar esta pizza" title="Guardar esta pizza">
+            <FiSave />
+          </button>
           {cartMessage && (
             <p className="text-xs font-semibold text-green-700">{cartMessage}</p>
           )}
         </div>
 
-        <div className="mt-5 border-t border-stone-200 pt-4">
+        <div className="hidden">
           <p className="text-sm font-semibold">Guardar esta pizza</p>
           {customer ? (
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -799,7 +836,7 @@ function PizzaBuilder() {
               </ul>
             </div>
 
-            <div className="mt-5 border-[3px] border-stone-950 bg-white p-4">
+            <div className="hidden">
               <p className="text-xs font-black uppercase">Guardar esta pizza</p>
               {customer ? (
                 <div className="mt-3 flex gap-2">
@@ -874,6 +911,9 @@ function PizzaBuilder() {
             </div>
             <button type="button" onClick={handleAddCustomPizzaToCart} className="inline-flex items-center gap-2 border-[2px] border-stone-950 bg-[#f9bd16] px-4 py-2 text-xs font-black uppercase text-stone-950 shadow-[2px_2px_0_#111312]">
               <FiShoppingCart /> Agregar
+            </button>
+            <button type="button" onClick={() => setIsSaveModalOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center border-[2px] border-stone-950 bg-[#fff8e8] text-lg text-stone-950 shadow-[2px_2px_0_#111312]" aria-label="Guardar esta pizza" title="Guardar esta pizza">
+              <FiSave />
             </button>
           </div>
           {(cartMessage || saveMessage) && <p className="bg-stone-950 px-3 py-1.5 text-center text-[10px] font-bold text-white">{cartMessage || saveMessage}</p>}
@@ -1022,6 +1062,35 @@ function PizzaBuilder() {
         </section>
         </div>
       </div>
+
+      {isSaveModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="save-pizza-title" onClick={() => setIsSaveModalOpen(false)}>
+          <div className="cn-paper w-full max-w-md border-[4px] border-stone-950 bg-[#fff8e8] p-5 shadow-[8px_8px_0_#d7261e]" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#d7261e]">Guarda tu creación</p>
+                <h2 id="save-pizza-title" className="cn-display mt-1 text-4xl uppercase italic">Ponle un nombre</h2>
+              </div>
+              <button type="button" onClick={() => setIsSaveModalOpen(false)} className="grid h-9 w-9 place-items-center border-2 border-stone-950 bg-white text-lg" aria-label="Cerrar"><FiX /></button>
+            </div>
+            {customer ? (
+              <form className="mt-5" onSubmit={(event) => { event.preventDefault(); handleSaveCustomPizza(); }}>
+                <label className="block text-xs font-black uppercase">
+                  Nombre de la pizza
+                  <input autoFocus value={saveName} onChange={(event) => setSaveName(event.target.value)} maxLength="50" placeholder="Ej. La especial del barrio" className="mt-2 w-full border-[3px] border-stone-950 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f9bd16]" />
+                </label>
+                {saveMessage && <p className="mt-3 text-xs font-bold text-stone-600">{saveMessage}</p>}
+                <button type="submit" disabled={saveStatus === 'saving'} className="mt-5 inline-flex w-full items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#f9bd16] px-5 py-3 text-xs font-black uppercase shadow-[3px_3px_0_#111312] disabled:opacity-50"><FiSave /> {saveStatus === 'saving' ? 'Guardando...' : 'Guardar pizza'}</button>
+              </form>
+            ) : (
+              <div className="mt-5">
+                <p className="text-sm font-semibold text-stone-600">Inicia sesión para guardar tus creaciones.</p>
+                <Link to="/login" className="mt-4 inline-flex border-[3px] border-stone-950 bg-[#f9bd16] px-5 py-3 text-xs font-black uppercase shadow-[3px_3px_0_#111312]">Iniciar sesión</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

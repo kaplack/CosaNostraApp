@@ -19,6 +19,7 @@ export const env = {
   awsS3IngredientPrefix: process.env.AWS_S3_INGREDIENT_PREFIX || 'ingredient_img',
   awsS3PaymentPrefix: process.env.AWS_S3_PAYMENT_PREFIX || 'payment_proofs',
   awsS3PaymentQrPrefix: process.env.AWS_S3_PAYMENT_QR_PREFIX || 'payment_qr',
+  awsS3CommunityPrefix: process.env.AWS_S3_COMMUNITY_PREFIX || 'community_photos',
   signedUrlExpiresIn: Number(process.env.SIGNED_URL_EXPIRES_IN || 3600),
 };
 
