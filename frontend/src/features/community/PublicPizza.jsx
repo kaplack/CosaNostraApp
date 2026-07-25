@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useLoaderData, useNavigate } from 'react-router-dom';
-import { FiArrowRight, FiShoppingCart, FiUser } from 'react-icons/fi';
+import { FaFacebookF, FaWhatsapp } from 'react-icons/fa';
+import { FiArrowRight, FiCheck, FiCopy, FiShare2, FiShoppingCart, FiUser } from 'react-icons/fi';
 import { getPublicPizza } from '../../services/apiCommunity';
 import { formatCurrency } from '../../utils/helpers';
 import { addItem } from '../cart/cartSlice';
@@ -11,10 +13,32 @@ function PublicPizza() {
   const pizza = useLoaderData();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [shareStatus, setShareStatus] = useState('idle');
+  const shareUrl = typeof window === 'undefined' ? '' : window.location.href;
+  const shareText = `Mira ${pizza.name}, una pizza creada por ${pizza.creator.publicName} en Cosa Nostra.`;
 
   function orderSharedPizza() {
     dispatch(addItem(createSharedPizzaCartItem(pizza, pizza.creator)));
     navigate('/cart');
+  }
+
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareStatus('copied');
+    } catch {
+      setShareStatus('error');
+    }
+    window.setTimeout(() => setShareStatus('idle'), 1800);
+  }
+
+  async function shareNative() {
+    if (!navigator.share) return copyShareLink();
+    try {
+      await navigator.share({ title: pizza.name, text: shareText, url: shareUrl });
+    } catch (error) {
+      if (error.name !== 'AbortError') setShareStatus('error');
+    }
   }
 
   return (
@@ -54,6 +78,16 @@ function PublicPizza() {
             <button type="button" onClick={orderSharedPizza} className="cn-shadow mt-7 inline-flex w-full items-center justify-center gap-3 border-[3px] border-stone-950 bg-[#f9bd16] px-6 py-4 text-sm font-black uppercase transition hover:-translate-y-1">
               <FiShoppingCart /> Pedir esta pizza <FiArrowRight />
             </button>
+            <div className="mt-6 border-t-[3px] border-stone-950 pt-5">
+              <p className="text-xs font-black uppercase tracking-[0.16em]">Comparte esta pizza</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+                <button type="button" onClick={shareNative} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-[#f9bd16] px-3 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0_#111312]"><FiShare2 /> Compartir</button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-green-500 px-3 py-2 text-[10px] font-black uppercase text-white shadow-[2px_2px_0_#111312]"><FaWhatsapp /> WhatsApp</a>
+                <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-[#1877f2] px-3 py-2 text-[10px] font-black uppercase text-white shadow-[2px_2px_0_#111312]"><FaFacebookF /> Facebook</a>
+                <button type="button" onClick={copyShareLink} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-white px-3 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0_#111312]">{shareStatus === 'copied' ? <FiCheck /> : <FiCopy />} {shareStatus === 'copied' ? 'Copiado' : 'Copiar link'}</button>
+              </div>
+              {shareStatus === 'error' && <p className="mt-3 text-xs font-bold text-[#d7261e]">No se pudo compartir. Intenta copiar el enlace manualmente.</p>}
+            </div>
             <p className="mt-3 text-xs font-semibold text-stone-500">Puedes pedirla como invitado. La receta se agregará a tu carrito tal como fue creada.</p>
           </div>
         </div>

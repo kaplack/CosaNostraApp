@@ -234,8 +234,20 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [x] Boton `Pedir esta pizza` agrega la receta compartida al carrito como pizza personalizada.
 - [x] Mantener `savedPizzaId`, slug compartido e identificador del creador original en el snapshot del carrito y pedido.
 - [ ] Validar visualmente publicacion, pagina publica y pedido compartido en escritorio y celular.
-- [ ] Compartir enlace por WhatsApp, Facebook y copiar link.
+- [x] Compartir enlace por WhatsApp, Facebook y copiar link.
+- [x] Usar compartir nativo del dispositivo cuando el navegador lo permita.
+- [ ] Validar los destinos de compartir desde Android e iPhone.
 - [ ] Preparar compartir visual para Instagram/TikTok como captura o asset.
+  - Generar una pieza visual descargable usando la foto real aprobada de la pizza aportada por el cliente.
+  - Usar el render del builder como fallback cuando no exista una foto real aprobada.
+  - Aplicar una composicion con decoracion comic coherente con el estilo grafico de Cosa Nostra.
+  - Incluir nombre de la pizza, nombre publico del creador y marca Cosa Nostra.
+  - Generar formato vertical `1080x1920` para estados de WhatsApp, Stories y TikTok.
+  - Generar formato cuadrado `1080x1080` para publicaciones y mensajeria.
+  - Evaluar incluir QR o URL corta hacia la pagina publica de la pizza.
+  - Permitir previsualizar, descargar y compartir la imagen desde el celular.
+  - No incluir email, telefono, direccion, nombre privado ni otros datos personales.
+  - Definir una plantilla reutilizable para que todas las creaciones mantengan identidad de marca.
 
 ### 1.1 Perfiles de creadores
 
@@ -286,6 +298,7 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [x] Usar la foto aprobada como portada en Home y galeria de comunidad.
 - [x] Aplicar migracion de campos de foto real en Neon (`cosanostra-prod` / `production` / `cosanostra`).
 - [x] Validar localmente subida, moderacion y publicacion en Home, comunidad y pagina individual.
+- [x] Validar en produccion el circuito de carga, almacenamiento S3, moderacion y publicacion.
 - [ ] Validar captura con camara y seleccion desde galeria en Android e iPhone.
 - [x] Mostrar la foto real aprobada en la pagina publica individual.
 - [ ] Usar la foto real como vista previa enriquecida al compartir en redes.
