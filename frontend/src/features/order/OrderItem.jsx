@@ -1,4 +1,5 @@
 import { formatCurrency } from '../../utils/helpers';
+import { recipeItemLabel } from '../../utils/recipeDisplay';
 
 function OrderItem({ item, isLoadingIngredients, ingredients }) {
   const { quantity, name, totalPrice, customRecipe, size } = item;
@@ -19,12 +20,8 @@ function OrderItem({ item, isLoadingIngredients, ingredients }) {
             {customRecipe.items.map((recipeItem) => (
               <li key={`${recipeItem.ingredientId}-${recipeItem.area}`}>
                 <span className="font-semibold text-stone-700">
-                  {recipeItem.name} x{recipeItem.portions} -{' '}
+                  {recipeItemLabel(recipeItem)} -{' '}
                   {recipeItem.areaLabel}
-                </span>
-                <span>
-                  {' '}
-                  ({recipeItem.totalQuantity} {recipeItem.unit})
                 </span>
               </li>
             ))}

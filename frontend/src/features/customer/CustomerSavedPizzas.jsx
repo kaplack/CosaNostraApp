@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Link, redirect } from 'react-router-dom';
+import { Link, redirect, useNavigate } from 'react-router-dom';
 import {
   FiCamera,
+  FiEdit3,
   FiGlobe,
   FiList,
   FiMoreVertical,
@@ -21,6 +22,7 @@ import { getCurrentCustomer, getStoredCustomer } from '../../services/apiCustome
 import { formatCurrency } from '../../utils/helpers';
 import { addItem } from '../cart/cartSlice';
 import PizzaRecipePreview from '../community/PizzaRecipePreview';
+import { recipeItemLabel } from '../../utils/recipeDisplay';
 
 function createCartItemFromSavedPizza(pizza) {
   return {
@@ -35,11 +37,6 @@ function createCartItemFromSavedPizza(pizza) {
     totalPrice: pizza.estimatedPrice,
     customRecipe: pizza.recipe,
   };
-}
-
-function formatRecipeQuantity(item) {
-  const value = Number(item.totalQuantity);
-  return `${Number.isInteger(value) ? value : value.toFixed(2)} ${item.unit}`;
 }
 
 function Modal({ title, eyebrow, onClose, children, size = 'max-w-xl' }) {
@@ -66,8 +63,7 @@ function RecipeModal({ pizza, onClose }) {
           <ul className="mt-3 divide-y-2 divide-stone-300 border-y-2 border-stone-950 text-xs">
             {pizza.recipe.items.map((item) => (
               <li key={`${item.ingredientId}-${item.area}`} className="flex justify-between gap-3 py-2">
-                <span><strong>{item.name} × {item.portions}</strong><span className="block text-stone-500">{item.areaLabel}</span></span>
-                <span className="shrink-0 font-bold">{formatRecipeQuantity(item)}</span>
+                <span><strong>{recipeItemLabel(item)}</strong><span className="block text-stone-500">{item.areaLabel}</span></span>
               </li>
             ))}
           </ul>
@@ -161,6 +157,7 @@ function SavedPizzaCard({ pizza, photoOrder, menuOpen, onToggleMenu, onAction })
       <div className="col-span-2 flex items-center justify-between border-t-2 border-stone-300 pt-3 sm:col-span-1 sm:justify-end sm:border-l-2 sm:border-t-0 sm:pl-4 sm:pt-0">
         <div className="flex items-center gap-1">
           <button type="button" title="Agregar al carrito" onClick={() => onAction('cart')} className="saved-pizza-action bg-[#f9bd16]" aria-label="Agregar al carrito"><FiShoppingCart /></button>
+          <button type="button" title="Crear una variante" onClick={() => onAction('variant')} className="saved-pizza-action bg-white" aria-label={`Crear una variante de ${pizza.name}`}><FiEdit3 /></button>
           <button type="button" title="Ver receta" onClick={() => onAction('recipe')} className="saved-pizza-action bg-white" aria-label="Ver receta"><FiList /></button>
           <button type="button" title="Gestionar foto" onClick={() => onAction('photo')} className="saved-pizza-action bg-white" aria-label="Gestionar foto"><FiCamera /></button>
           <button type="button" title="Gestionar publicación" onClick={() => onAction('publication')} className={`saved-pizza-action ${pizza.isPublic ? 'bg-green-500 text-white' : 'bg-white'}`} aria-label="Gestionar publicación"><FiGlobe /></button>
@@ -186,6 +183,7 @@ function CustomerSavedPizzas() {
   const [uploadingId, setUploadingId] = useState(null);
   const [customer] = useState(() => getStoredCustomer());
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   useEffect(() => { loadPizzas(); }, []);
 
@@ -247,6 +245,16 @@ function CustomerSavedPizzas() {
   function handleAction(type, pizza) {
     setOpenMenuId(null);
     if (type === 'cart') return addToCart(pizza);
+    if (type === 'variant') {
+      navigate('/builder', {
+        state: {
+          recipeFromOrder: pizza.recipe,
+          suggestedName: `${pizza.name} variante`,
+          recipeSourceLabel: pizza.name,
+        },
+      });
+      return;
+    }
     setActiveModal({ type, pizza });
   }
 

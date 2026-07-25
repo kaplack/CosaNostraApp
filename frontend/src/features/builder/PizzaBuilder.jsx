@@ -28,6 +28,7 @@ import { getStoredCustomer } from '../../services/apiCustomerAuth';
 import { createMySavedPizza } from '../../services/apiCustomerPizzas';
 import Button from '../../ui/Button';
 import { formatCurrency } from '../../utils/helpers';
+import { recipeSelectionLabel } from '../../utils/recipeDisplay';
 import { addItem } from '../cart/cartSlice';
 
 const areas = [
@@ -120,14 +121,23 @@ function selectionKey(ingredientId, area) {
   return `${ingredientId}:${area}`;
 }
 
+function portionStep(ingredient) {
+  return ingredient.category === 'sauce' || ingredient.category === 'cheese'
+    ? 0.5
+    : 1;
+}
+
+function maxSelectablePortions(ingredient) {
+  const configuredMaximum = Number(ingredient.maxPortions) || 1;
+  return ingredient.category === 'sauce' || ingredient.category === 'cheese'
+    ? Math.min(1.5, configuredMaximum)
+    : configuredMaximum;
+}
+
 function formatArea(area) {
   if (area === 'left') return 'Mitad izquierda';
   if (area === 'right') return 'Mitad derecha';
   return 'Toda';
-}
-
-function formatQuantity(value) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 function ingredientSelectorImage(ingredient) {
@@ -345,8 +355,8 @@ function PizzaBuilder() {
               next[selectionKey(ingredient.id, area)] = {
                 ingredientId: ingredient.id,
                 area,
-                portions: Math.min(item.portions, ingredient.maxPortions),
-                batches: item.batches?.length ? item.batches : [{ seed: createBatchSeed(ingredient.id, area), portions: Math.min(item.portions, ingredient.maxPortions) }],
+                portions: Math.min(item.portions, maxSelectablePortions(ingredient)),
+                batches: item.batches?.length ? item.batches : [{ seed: createBatchSeed(ingredient.id, area), portions: Math.min(item.portions, maxSelectablePortions(ingredient)) }],
               };
               return next;
             }, {});
@@ -366,9 +376,12 @@ function PizzaBuilder() {
         if (recipeFromOrder) {
           const unavailableCount = recipeFromOrder.items.filter((item) => !nextIngredients.some((ingredient) => ingredient.id === item.ingredientId)).length;
           setSaveName(location.state?.suggestedName || '');
+          const recipeSource = location.state?.recipeSourceLabel
+            ? `Copia de ${location.state.recipeSourceLabel}`
+            : `Receta del pedido ${location.state?.sourceOrderId || ''}`;
           setSaveMessage(unavailableCount > 0
             ? `${unavailableCount} ingrediente(s) ya no están disponibles y fueron retirados. Revisa la receta antes de guardar o pedir.`
-            : `Receta del pedido ${location.state?.sourceOrderId || ''} cargada con precios actuales.`);
+            : `${recipeSource} cargada con precios actuales.`);
         }
         setStatus('idle');
       } catch (err) {
@@ -378,9 +391,11 @@ function PizzaBuilder() {
     }
 
     loadBuilderData();
-  }, [location.state?.sourceOrderId, location.state?.suggestedName, recipeFromOrder]);
+  }, [location.state?.recipeSourceLabel, location.state?.sourceOrderId, location.state?.suggestedName, recipeFromOrder]);
 
   const selectedSize = sizes.find((size) => String(size.id) === selectedSizeId);
+  const availableBases = ingredients.filter((item) => item.category === 'base');
+  const hasSingleBase = availableBases.length === 1;
 
   const selectedItems = useMemo(
     () =>
@@ -407,19 +422,24 @@ function PizzaBuilder() {
   }, [selectedItems, selectedSize]);
 
   const visibleIngredients = useMemo(
-    () =>
-      selectedCategory === 'all'
-        ? ingredients
-        : ingredients.filter((ingredient) => ingredient.category === selectedCategory),
-    [ingredients, selectedCategory],
+    () => {
+      const customerIngredients = hasSingleBase
+        ? ingredients.filter((ingredient) => ingredient.category !== 'base')
+        : ingredients;
+      return selectedCategory === 'all'
+        ? customerIngredients
+        : customerIngredients.filter((ingredient) => ingredient.category === selectedCategory);
+    },
+    [hasSingleBase, ingredients, selectedCategory],
   );
 
   const mobileCategories = useMemo(
     () =>
       ingredientCategories
         .filter(([value]) => value !== 'all')
+        .filter(([value]) => value !== 'base' || !hasSingleBase)
         .filter(([value]) => ingredients.some((ingredient) => ingredient.category === value)),
-    [ingredients],
+    [hasSingleBase, ingredients],
   );
 
   const mobileIngredients = useMemo(
@@ -431,9 +451,10 @@ function PizzaBuilder() {
     (ingredient) => ingredient.id === mobileIngredientId,
   );
 
-  function changePortions(ingredient, delta) {
+  function changePortions(ingredient, direction) {
     const area = ingredient.supportsPartialArea ? selectedArea : 'whole';
     const key = selectionKey(ingredient.id, area);
+    const delta = direction * portionStep(ingredient);
 
     setSelections((current) => {
       const currentSelection = current[key] || {
@@ -444,8 +465,12 @@ function PizzaBuilder() {
       };
       const nextPortions = Math.max(
         0,
-        Math.min(ingredient.maxPortions, currentSelection.portions + delta),
+        Math.min(maxSelectablePortions(ingredient), currentSelection.portions + delta),
       );
+
+      if (ingredient.category === 'base' && hasSingleBase && nextPortions === 0) {
+        return current;
+      }
 
       if (nextPortions === currentSelection.portions) return current;
 
@@ -460,12 +485,19 @@ function PizzaBuilder() {
         delta > 0
           ? [
               ...currentBatches,
-              { seed: createBatchSeed(ingredient.id, area), portions: 1 },
+              { seed: createBatchSeed(ingredient.id, area), portions: delta },
             ]
           : currentBatches.slice(0, -1);
 
+      const nextSelections = ingredient.category === 'base' && delta > 0
+        ? Object.fromEntries(Object.entries(current).filter(([, value]) => {
+            const candidate = ingredients.find((item) => item.id === value.ingredientId);
+            return candidate?.category !== 'base' || value.ingredientId === ingredient.id;
+          }))
+        : current;
+
       return {
-        ...current,
+        ...nextSelections,
         [key]: {
           ...currentSelection,
           portions: nextPortions,
@@ -488,7 +520,9 @@ function PizzaBuilder() {
     const area = ingredient.supportsPartialArea ? selectedArea : 'whole';
     const portions = selections[selectionKey(ingredient.id, area)]?.portions || 0;
 
-    if (portions === 0) changePortions(ingredient, 1);
+    if (portions === 0) {
+      changePortions(ingredient, portionStep(ingredient) === 0.5 ? 2 : 1);
+    }
     setMobileIngredientId(ingredient.id);
     setMobileStep('ingredient');
   }
@@ -679,11 +713,10 @@ function PizzaBuilder() {
             >
               <span className="min-w-0">
                 <span className="block font-semibold">
-                  {item.ingredient.name} x{item.portions} - {formatArea(item.area)}
+                  {item.ingredient.name} · {recipeSelectionLabel(item.ingredient.category, item.portions)} - {formatArea(item.area)}
                 </span>
                 <span className="block text-xs text-stone-500">
-                  {formatQuantity(ingredientTotalQuantity(item, selectedSize))}{' '}
-                  {item.ingredient.unit}
+                  {item.ingredient.category === 'base' ? 'Masa incluida' : 'Porción elegida'}
                 </span>
               </span>
               <span className="shrink-0 font-medium">
@@ -827,8 +860,8 @@ function PizzaBuilder() {
                 {selectedItems.map((item) => (
                   <li key={`${item.ingredientId}-${item.area}`} className="flex items-center justify-between gap-3 py-3 text-xs">
                     <span className="min-w-0">
-                      <span className="block font-black uppercase">{item.ingredient.name} × {item.portions}</span>
-                      <span className="text-stone-500">{formatArea(item.area)} · {formatQuantity(ingredientTotalQuantity(item, selectedSize))} {item.ingredient.unit}</span>
+                      <span className="block font-black uppercase">{item.ingredient.name} · {recipeSelectionLabel(item.ingredient.category, item.portions)}</span>
+                      <span className="text-stone-500">{formatArea(item.area)}</span>
                     </span>
                     <span className="shrink-0 font-black">{formatCurrency(item.ingredient.pricePerPortion * item.portions * (selectedSize?.portionMultiplier || 1))}</span>
                   </li>
@@ -881,7 +914,7 @@ function PizzaBuilder() {
                     <button type="button" key={ingredient.id} onClick={() => openMobileIngredient(ingredient)} className={`relative flex min-w-[78px] shrink-0 flex-col items-center border-[2px] border-stone-950 px-2 py-2 text-[9px] font-black uppercase shadow-[2px_2px_0_#111312] ${portions ? 'bg-stone-950 text-white' : 'bg-[#fff8e8]'}`}>
                       {ingredientSelectorImage(ingredient) ? <img src={ingredientSelectorImage(ingredient)} alt="" className="h-11 w-11 object-contain" /> : <span className="h-11" />}
                       <span className="mt-1 max-w-[70px] truncate">{ingredient.name}</span>
-                      {portions > 0 && <span className="absolute right-1 top-1 rounded-full bg-[#d7261e] px-1.5 py-0.5 text-[9px] text-white">{portions}</span>}
+                      {portions > 0 && <span className="absolute right-1 top-1 rounded-full bg-[#d7261e] px-1.5 py-0.5 text-[9px] text-white">{recipeSelectionLabel(ingredient.category, portions)}</span>}
                     </button>
                   );
                 })}
@@ -893,12 +926,11 @@ function PizzaBuilder() {
                 {ingredientSelectorImage(mobileIngredient) && <img src={ingredientSelectorImage(mobileIngredient)} alt="" className="h-14 w-14 shrink-0 object-contain" />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-black uppercase">{mobileIngredient.name}</p>
-                  <p className="text-[10px] font-semibold text-stone-500">{formatArea(mobileIngredientArea)} · {formatQuantity(mobileIngredient.portionQuantity * mobileIngredientPortions * (selectedSize?.portionMultiplier || 1))} {mobileIngredient.unit}</p>
+                  <p className="text-[10px] font-semibold text-stone-500">{formatArea(mobileIngredientArea)} · {recipeSelectionLabel(mobileIngredient.category, mobileIngredientPortions)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" onClick={() => changePortions(mobileIngredient, -1)} disabled={mobileIngredientPortions === 0} className="grid h-10 w-10 place-items-center rounded-full border-[2px] border-stone-950 bg-white disabled:opacity-30" aria-label={`Quitar ${mobileIngredient.name}`}><FiMinus /></button>
-                  <span className="w-5 text-center font-black">{mobileIngredientPortions}</span>
-                  <button type="button" onClick={() => changePortions(mobileIngredient, 1)} disabled={mobileIngredientPortions >= mobileIngredient.maxPortions} className="grid h-10 w-10 place-items-center rounded-full border-[2px] border-stone-950 bg-[#d7261e] text-white disabled:opacity-30" aria-label={`Agregar ${mobileIngredient.name}`}><FiPlus /></button>
+                  <button type="button" onClick={() => changePortions(mobileIngredient, 1)} disabled={mobileIngredientPortions >= maxSelectablePortions(mobileIngredient)} className="grid h-10 w-10 place-items-center rounded-full border-[2px] border-stone-950 bg-[#d7261e] text-white disabled:opacity-30" aria-label={`Agregar ${mobileIngredient.name}`}><FiPlus /></button>
                 </div>
               </div>
             )}
@@ -906,7 +938,7 @@ function PizzaBuilder() {
 
           <div className="flex items-center gap-3 border-t-[3px] border-stone-950 bg-[#d7261e] px-3 py-2 text-white">
             <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-black uppercase tracking-[0.12em]">{selectedItems.length} ingredientes</p>
+              <p className="text-[9px] font-black uppercase tracking-[0.12em]">{selectedItems.filter((item) => item.ingredient.category !== 'base').length} ingredientes elegidos</p>
               <p className="font-black">{formatCurrency(estimatedPrice)}</p>
             </div>
             <button type="button" onClick={handleAddCustomPizzaToCart} className="inline-flex items-center gap-2 border-[2px] border-stone-950 bg-[#f9bd16] px-4 py-2 text-xs font-black uppercase text-stone-950 shadow-[2px_2px_0_#111312]">
@@ -923,7 +955,7 @@ function PizzaBuilder() {
       <div className="hidden px-4 py-6 lg:block">
         <div className="mb-6">
           <h1 className="cn-display text-5xl uppercase italic">Crea tu pizza</h1>
-          <p className="text-sm text-stone-500">Arma tu pizza, revisa pesos y agrégala al carrito.</p>
+          <p className="text-sm text-stone-500">Arma tu pizza, elige tus porciones y agrégala al carrito.</p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
@@ -980,7 +1012,7 @@ function PizzaBuilder() {
           <div className="rounded-md border border-stone-200 p-3 sm:p-4">
             <h2 className="mb-3 font-semibold">Insumos</h2>
             <div className="mb-4 flex flex-wrap gap-2">
-              {ingredientCategories.map(([value, label]) => (
+              {ingredientCategories.filter(([value]) => value !== 'base' || !hasSingleBase).map(([value, label]) => (
                 <button
                   type="button"
                   key={value}
@@ -1019,7 +1051,7 @@ function PizzaBuilder() {
                       <div>
                         <p className="font-semibold">{ingredient.name}</p>
                         <p className="text-xs text-stone-500">
-                          {ingredient.portionQuantity} {ingredient.unit} por porcion
+                          {recipeSelectionLabel(ingredient.category, portions)}
                           {ingredient.supportsPartialArea
                             ? ` / ${formatArea(area)}`
                             : ' / completa'}
@@ -1034,10 +1066,11 @@ function PizzaBuilder() {
                       >
                         -
                       </button>
-                      <span className="w-5 text-center font-semibold">{portions}</span>
+                      <span className="min-w-12 text-center text-xs font-semibold">{recipeSelectionLabel(ingredient.category, portions)}</span>
                       <button
                         type="button"
                         onClick={() => changePortions(ingredient, 1)}
+                        disabled={portions >= maxSelectablePortions(ingredient)}
                         className="h-8 w-8 rounded-full bg-yellow-400 font-semibold"
                       >
                         +

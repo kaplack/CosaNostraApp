@@ -1,6 +1,7 @@
 //import { useSelector } from 'react-redux';
 import { formatCurrency } from '../../utils/helpers';
 import UpdateItemQuantity from './UpdateItemQuantity';
+import { recipeItemLabel } from '../../utils/recipeDisplay';
 
 function CartItem({ item }) {
   const { pizzaId, name, quantity, totalPrice, customRecipe, size } = item;
@@ -26,12 +27,8 @@ function CartItem({ item }) {
               {customRecipe.items.map((recipeItem) => (
                 <li key={`${recipeItem.ingredientId}-${recipeItem.area}`}>
                   <span className="font-semibold text-stone-700">
-                    {recipeItem.name} x{recipeItem.portions} -{' '}
+                    {recipeItemLabel(recipeItem)} -{' '}
                     {recipeItem.areaLabel}
-                  </span>
-                  <span>
-                    {' '}
-                    ({recipeItem.totalQuantity} {recipeItem.unit})
                   </span>
                 </li>
               ))}
