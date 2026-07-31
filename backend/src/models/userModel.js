@@ -105,6 +105,7 @@ export async function toPublicUserWithPhoto(user, { publicOnly = false } = {}) {
   const plain = user.get({ plain: true });
   const canShow = plain.profilePhotoKey && (!publicOnly || plain.profilePhotoStatus === 'approved');
   result.profilePhotoUrl = canShow ? await getObjectSignedUrl(plain.profilePhotoKey) : null;
+  result.profilePhotoUploadedAt = plain.profilePhotoUploadedAt?.toISOString() || null;
   return result;
 }
 

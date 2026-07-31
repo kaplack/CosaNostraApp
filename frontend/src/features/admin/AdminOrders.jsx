@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, redirect } from 'react-router-dom';
+import { FiFilter, FiSearch, FiX } from 'react-icons/fi';
 import {
   getAdminOrders,
   updateAdminPaymentStatus,
@@ -14,8 +15,14 @@ import {
   formatPaymentStatus,
 } from '../../utils/helpers';
 
-const orderStatuses = ['pending', 'preparing', 'on_the_way', 'delivered', 'cancelled'];
 const paymentStatuses = ['pending', 'pending_review', 'verified', 'rejected'];
+const orderTabs = [
+  { id: 'pending', label: 'Nuevos', statuses: ['pending'] },
+  { id: 'preparing', label: 'Preparando', statuses: ['preparing'] },
+  { id: 'on_the_way', label: 'En camino', statuses: ['on_the_way'] },
+  { id: 'finished', label: 'Finalizados', statuses: ['delivered', 'cancelled'] },
+  { id: 'all', label: 'Todos', statuses: null },
+];
 const orderStatusTransitions = {
   pending: ['preparing', 'cancelled'],
   preparing: ['on_the_way', 'cancelled'],
@@ -46,6 +53,12 @@ function formatRecipeQuantity(recipeItem) {
   const quantity = Number.isInteger(value) ? String(value) : value.toFixed(2);
 
   return `${quantity} ${recipeItem.unit}`;
+}
+
+function markOrderAsViewed(orderId) {
+  window.dispatchEvent(
+    new CustomEvent('admin:order-viewed', { detail: { orderId } }),
+  );
 }
 
 function OrderLineItem({ item }) {
@@ -108,12 +121,7 @@ function MobileOrderCard({
   order,
   isSelected,
   onSelect,
-  onAccept,
-  onCancel,
-  onStatusChange,
 }) {
-  const statusOptions = availableOrderStatuses(order);
-
   return (
     <article
       className={`rounded-md border p-4 ${
@@ -169,44 +177,9 @@ function MobileOrderCard({
         </div>
       </button>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-3">
-        {order.status === 'pending' && (
-          <>
-            <button
-              type="button"
-              disabled={!canAcceptOrder(order)}
-              onClick={onAccept}
-              className={`rounded-full px-3 py-2 text-xs font-semibold ${
-                canAcceptOrder(order)
-                  ? 'bg-green-600 text-white'
-                  : 'cursor-not-allowed bg-stone-200 text-stone-400'
-              }`}
-            >
-              Aceptar
-            </button>
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-full bg-red-600 px-3 py-2 text-xs font-semibold text-white"
-            >
-              Cancelar
-            </button>
-          </>
-        )}
-        <select
-          value={order.status}
-          disabled={statusOptions.length === 1}
-          onChange={(e) => onStatusChange(e.target.value)}
-          aria-label={`Estado del pedido ${order.id}`}
-          className="min-w-0 flex-1 rounded-full border border-stone-200 px-3 py-2 text-xs disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400"
-        >
-          {statusOptions.map((item) => (
-            <option value={item} key={item}>
-              {formatOrderStatus(item)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <p className="mt-3 border-t border-stone-200 pt-3 text-right text-xs font-bold text-blue-600">
+        Ver detalle &rarr;
+      </p>
     </article>
   );
 }
@@ -215,10 +188,13 @@ function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [filters, setFilters] = useState({
-    status: '',
     priority: '',
     paymentStatus: '',
   });
+  const [activeTab, setActiveTab] = useState('pending');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [paymentProofPreview, setPaymentProofPreview] = useState(null);
@@ -239,11 +215,46 @@ function AdminOrders() {
     [orders],
   );
 
-  const loadOrders = useCallback(async function () {
+  const tabCounts = useMemo(
+    () => Object.fromEntries(orderTabs.map((tab) => [
+      tab.id,
+      tab.statuses
+        ? orders.filter((order) => tab.statuses.includes(order.status)).length
+        : orders.length,
+    ])),
+    [orders],
+  );
+
+  const visibleOrders = useMemo(() => {
+    const tab = orderTabs.find((item) => item.id === activeTab);
+    const query = searchQuery.trim().toLocaleLowerCase();
+
+    return orders.filter((order) => {
+      if (tab?.statuses && !tab.statuses.includes(order.status)) return false;
+      if (filters.priority && String(order.priority) !== filters.priority) return false;
+      if (filters.paymentStatus && order.paymentStatus !== filters.paymentStatus) return false;
+      if (!query) return true;
+
+      return [order.id, order.customer, order.phone, order.address]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(query));
+    });
+  }, [activeTab, filters, orders, searchQuery]);
+
+  useEffect(
+    function () {
+      setSelectedOrder((current) => {
+        if (current && visibleOrders.some((order) => order.id === current.id)) return current;
+        return visibleOrders[0] || null;
+      });
+    },
+    [visibleOrders],
+  );
+
+  const loadOrders = useCallback(async function (silent = false) {
     try {
-      setStatus('loading');
+      if (!silent) setStatus('loading');
       setError('');
-      const nextOrders = await getAdminOrders(filters);
+      const nextOrders = await getAdminOrders();
       setOrders(nextOrders);
       setSelectedOrder((current) => {
         if (!current) return nextOrders[0] || null;
@@ -254,7 +265,7 @@ function AdminOrders() {
       setError(err.message);
       setStatus('error');
     }
-  }, [filters]);
+  }, []);
 
   useEffect(
     function () {
@@ -263,9 +274,24 @@ function AdminOrders() {
     [loadOrders],
   );
 
+  useEffect(
+    function () {
+      function handleNewOrders() {
+        loadOrders(true);
+      }
+
+      window.addEventListener('admin:new-orders', handleNewOrders);
+      return () => window.removeEventListener('admin:new-orders', handleNewOrders);
+    },
+    [loadOrders],
+  );
+
   useEffect(function () {
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setPaymentProofPreview(null);
+      if (e.key === 'Escape') {
+        setPaymentProofPreview(null);
+        setIsMobileDetailOpen(false);
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown);
@@ -285,6 +311,7 @@ function AdminOrders() {
         current.map((item) => (item.id === updatedOrder.id ? updatedOrder : item)),
       );
       setSelectedOrder(updatedOrder);
+      markOrderAsViewed(updatedOrder.id);
     } catch (err) {
       setError(err.message);
     }
@@ -319,65 +346,104 @@ function AdminOrders() {
     }
   }
 
+  function selectOrder(order) {
+    setSelectedOrder(order);
+    setIsMobileDetailOpen(true);
+    markOrderAsViewed(order.id);
+  }
+
   return (
     <div className="px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link to="/admin" className="text-sm text-blue-500 hover:underline">
-            &larr; Panel admin
+            &larr; Dashboard
           </Link>
           <h1 className="mt-2 text-2xl font-semibold">Pedidos</h1>
           <p className="text-sm text-stone-500">
-            {orders.length} pedidos visibles, {totalPending} pendientes.
+            {totalPending} pedidos activos en este momento.
           </p>
           {totalPaymentReview > 0 && (
-            <p className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('all');
+                setFilters((current) => ({ ...current, paymentStatus: 'pending_review' }));
+                setShowFilters(true);
+              }}
+              className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200"
+            >
               {totalPaymentReview} pagos por revisar antes de aceptar
-            </p>
+            </button>
           )}
         </div>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-3">
-        <select
-          name="status"
-          value={filters.status}
-          onChange={handleFilterChange}
-          className="rounded-full border border-stone-200 px-4 py-2 text-sm"
-        >
-          <option value="">Todos los estados</option>
-          {orderStatuses.map((item) => (
-            <option value={item} key={item}>
-              {formatOrderStatus(item)}
-            </option>
+      <div className="mb-5 overflow-x-auto border-b border-stone-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-max gap-1" role="tablist" aria-label="Estados de pedidos">
+          {orderTabs.map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`border-b-3 px-4 py-3 text-sm font-semibold ${
+                activeTab === tab.id
+                  ? 'border-yellow-500 text-stone-950'
+                  : 'border-transparent text-stone-500 hover:text-stone-800'
+              }`}
+            >
+              {tab.label}
+              <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${activeTab === tab.id ? 'bg-yellow-100' : 'bg-stone-100'}`}>
+                {tabCounts[tab.id]}
+              </span>
+            </button>
           ))}
-        </select>
-
-        <select
-          name="priority"
-          value={filters.priority}
-          onChange={handleFilterChange}
-          className="rounded-full border border-stone-200 px-4 py-2 text-sm"
-        >
-          <option value="">Todos</option>
-          <option value="true">Prioridad</option>
-          <option value="false">Sin prioridad</option>
-        </select>
-
-        <select
-          name="paymentStatus"
-          value={filters.paymentStatus}
-          onChange={handleFilterChange}
-          className="rounded-full border border-stone-200 px-4 py-2 text-sm"
-        >
-          <option value="">Todos los pagos</option>
-          {paymentStatuses.map((item) => (
-            <option value={item} key={item}>
-              {formatPaymentStatus(item)}
-            </option>
-          ))}
-        </select>
+        </div>
       </div>
+
+      <div className="mb-4 flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Buscar pedidos</span>
+          <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Buscar por codigo, cliente, telefono o direccion"
+            className="w-full rounded-md border border-stone-300 bg-white py-3 pl-10 pr-4 text-sm focus:border-stone-950 focus:outline-none focus:ring-1 focus:ring-stone-950"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => setShowFilters((current) => !current)}
+          aria-expanded={showFilters}
+          aria-label={showFilters ? 'Ocultar filtros de pedidos' : 'Mostrar filtros de pedidos'}
+          className={`inline-flex items-center gap-2 rounded-md border px-4 py-3 text-sm font-semibold ${showFilters || filters.priority || filters.paymentStatus ? 'border-yellow-500 bg-yellow-50' : 'border-stone-300 bg-white'}`}
+        >
+          <FiFilter aria-hidden="true" /> <span className="hidden sm:inline">Filtros</span>
+        </button>
+      </div>
+
+      {showFilters && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-stone-200 bg-white p-3">
+          <select name="priority" value={filters.priority} onChange={handleFilterChange} className="rounded-full border border-stone-200 px-4 py-2 text-sm">
+            <option value="">Toda prioridad</option>
+            <option value="true">Prioridad</option>
+            <option value="false">Sin prioridad</option>
+          </select>
+          <select name="paymentStatus" value={filters.paymentStatus} onChange={handleFilterChange} className="rounded-full border border-stone-200 px-4 py-2 text-sm">
+            <option value="">Todos los pagos</option>
+            {paymentStatuses.map((item) => <option value={item} key={item}>{formatPaymentStatus(item)}</option>)}
+          </select>
+          {(filters.priority || filters.paymentStatus) && (
+            <button type="button" onClick={() => setFilters({ priority: '', paymentStatus: '' })} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline">
+              <FiX aria-hidden="true" /> Limpiar filtros
+            </button>
+          )}
+        </div>
+      )}
 
       {error && (
         <p className="mb-4 rounded-md bg-red-100 p-3 text-sm text-red-700">
@@ -391,30 +457,25 @@ function AdminOrders() {
             <p className="text-sm text-stone-500">Cargando pedidos...</p>
           ) : (
             <>
-              {orders.length === 0 && (
+              {visibleOrders.length === 0 && (
                 <p className="rounded-md border border-stone-200 bg-white p-4 text-sm text-stone-500">
-                  No hay pedidos para los filtros seleccionados.
+                  No encontramos pedidos con estos criterios.
                 </p>
               )}
 
-              <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1 lg:hidden">
-                {orders.map((order) => (
+              <div className="space-y-3 lg:hidden">
+                {visibleOrders.map((order) => (
                   <MobileOrderCard
                     key={order.id}
                     order={order}
                     isSelected={selectedOrder?.id === order.id}
-                    onSelect={() => setSelectedOrder(order)}
-                    onAccept={() => acceptOrder(order)}
-                    onCancel={() => cancelOrder(order)}
-                    onStatusChange={(nextStatus) =>
-                      handleStatusChange(order, nextStatus)
-                    }
+                    onSelect={() => selectOrder(order)}
                   />
                 ))}
               </div>
 
               <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[820px] border-collapse text-sm">
+                <table className="w-full min-w-[680px] border-collapse text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="py-3 pr-4">Pedido</th>
@@ -423,11 +484,10 @@ function AdminOrders() {
                   <th className="py-3 pr-4">Pago</th>
                   <th className="py-3 pr-4">Total</th>
                   <th className="py-3 pr-4">Fecha</th>
-                  <th className="py-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
+                {visibleOrders.map((order) => (
                   <tr
                     key={order.id}
                     className={`cursor-pointer border-b align-top ${
@@ -437,7 +497,7 @@ function AdminOrders() {
                           ? 'bg-amber-50/70'
                           : ''
                     }`}
-                    onClick={() => setSelectedOrder(order)}
+                    onClick={() => selectOrder(order)}
                   >
                     <td className="py-3 pr-4">
                       <p className="font-semibold">{order.id}</p>
@@ -491,52 +551,6 @@ function AdminOrders() {
                       {formatCurrency(order.orderPrice + order.priorityPrice)}
                     </td>
                     <td className="py-3 pr-4">{formatDate(order.createdAt)}</td>
-                    <td className="py-3 text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {order.status === 'pending' && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={!canAcceptOrder(order)}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                acceptOrder(order);
-                              }}
-                              className={`font-semibold ${
-                                canAcceptOrder(order)
-                                  ? 'text-green-700 hover:underline'
-                                  : 'cursor-not-allowed text-stone-400'
-                              }`}
-                            >
-                              Aceptar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                cancelOrder(order);
-                              }}
-                              className="font-semibold text-red-600 hover:underline"
-                            >
-                              Cancelar
-                            </button>
-                          </>
-                        )}
-                        <select
-                          value={order.status}
-                          disabled={availableOrderStatuses(order).length === 1}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => handleStatusChange(order, e.target.value)}
-                          className="rounded-full border border-stone-200 px-3 py-2 text-xs disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400"
-                        >
-                          {availableOrderStatuses(order).map((item) => (
-                            <option value={item} key={item}>
-                              {formatOrderStatus(item)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -546,14 +560,28 @@ function AdminOrders() {
           )}
         </div>
 
-        <aside className="rounded-md border border-stone-200 p-4">
+        <aside className={`${isMobileDetailOpen ? 'fixed inset-0 z-50 overflow-y-auto bg-white' : 'hidden'} rounded-md border border-stone-200 p-4 lg:sticky lg:top-4 lg:z-auto lg:block lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent`}>
+          <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3 lg:hidden">
+            <p className="font-semibold">Detalle del pedido</p>
+            <button
+              type="button"
+              onClick={() => setIsMobileDetailOpen(false)}
+              className="inline-flex items-center gap-2 rounded-full border border-stone-300 px-3 py-2 text-xs font-semibold"
+            >
+              <FiX aria-hidden="true" /> Cerrar
+            </button>
+          </div>
           {selectedOrder ? (
             <div className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold">Pedido {selectedOrder.id}</h2>
-                <p className="text-sm text-stone-500">
-                  {formatOrderStatus(selectedOrder.status)}
-                </p>
+                <div>
+                  <div>
+                    <h2 className="text-lg font-semibold">Pedido {selectedOrder.id}</h2>
+                    <p className="text-sm text-stone-500">
+                      {formatOrderStatus(selectedOrder.status)}
+                    </p>
+                  </div>
+                </div>
                 {selectedOrder.status === 'pending' && (
                   <>
                     {!canAcceptOrder(selectedOrder) && (
@@ -585,6 +613,20 @@ function AdminOrders() {
                       </button>
                     </div>
                   </>
+                )}
+                {selectedOrder.status !== 'pending' && availableOrderStatuses(selectedOrder).length > 1 && (
+                  <label className="mt-3 block text-xs font-semibold text-stone-600">
+                    Actualizar estado
+                    <select
+                      value={selectedOrder.status}
+                      onChange={(event) => handleStatusChange(selectedOrder, event.target.value)}
+                      className="mt-1 block w-full rounded-full border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+                    >
+                      {availableOrderStatuses(selectedOrder).map((item) => (
+                        <option value={item} key={item}>{formatOrderStatus(item)}</option>
+                      ))}
+                    </select>
+                  </label>
                 )}
               </div>
 

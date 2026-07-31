@@ -24,6 +24,55 @@ const statusStyles = {
   cancelled: 'bg-[#d7261e] text-white',
 };
 
+function buildWhatsAppConfirmationMessage(order) {
+  const total = Number(order.orderPrice) + Number(order.priorityPrice);
+  const lines = [
+    `*PEDIDO #${order.id} - COSA NOSTRA*`,
+    '',
+    'Hola Cosa Nostra, acabo de registrar este pedido desde la web:',
+    '',
+    `*Cliente:* ${order.customer}`,
+    `*Telefono:* ${order.phone}`,
+    `*Direccion:* ${order.address}`,
+  ];
+
+  if (order.position) lines.push(`*Ubicacion:* ${order.position}`);
+
+  lines.push('', '*PRODUCTOS*');
+  order.cart.forEach((item) => {
+    lines.push(`- ${item.quantity}x ${item.name} - ${formatCurrency(item.totalPrice)}`);
+
+    if (item.customRecipe) {
+      lines.push(
+        `  Tamano: ${item.customRecipe.size.name} (${item.customRecipe.size.diameterCm} cm)`,
+      );
+      item.customRecipe.items.forEach((recipeItem) => {
+        lines.push(
+          `  · ${recipeItem.name} x${recipeItem.portions} - ${recipeItem.areaLabel}`,
+        );
+      });
+    } else if (item.size) {
+      lines.push(`  Tamano: ${item.size.name || `${item.size.diameterCm} cm`}`);
+    }
+  });
+
+  lines.push(
+    '',
+    `*TOTAL:* ${formatCurrency(total)}`,
+    `*Pago:* ${formatPaymentMethod(order.paymentMethod)}`,
+  );
+
+  if (order.paymentMethod === 'cash' && order.cashAmount !== null) {
+    lines.push(
+      `*Paga con:* ${formatCurrency(order.cashAmount)}`,
+      `*Vuelto:* ${formatCurrency(order.cashAmount - total)}`,
+    );
+  }
+
+  lines.push('', 'Por favor, confirmen la recepcion de mi pedido.');
+  return lines.join('\n');
+}
+
 function Order() {
   const order = useLoaderData();
   const fetcher = useFetcher();
@@ -44,7 +93,7 @@ function Order() {
   const isPending = status === 'pending';
   const totalPrice = orderPrice + priorityPrice;
   const isPaymentPendingReview = paymentMethod !== 'cash' && paymentStatus === 'pending_review';
-  const whatsappText = encodeURIComponent(`Hola, tengo una consulta sobre mi pedido ${id}.`);
+  const whatsappText = encodeURIComponent(buildWhatsAppConfirmationMessage(order));
   const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE_LINK}?text=${whatsappText}`;
 
   async function handleCopyOrderId() {
@@ -95,11 +144,14 @@ function Order() {
           </div>
         </div>
         {isPending && (
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span>Urgente: {WHATSAPP_PHONE_DISPLAY}</span>
-            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-stone-950 bg-green-500 px-3 py-2 font-black text-white shadow-[2px_2px_0_#111312]">
-              <FaWhatsapp /> WhatsApp
+          <div className="flex max-w-sm flex-col items-start gap-2 text-xs font-semibold sm:items-end">
+            <p className="sm:text-right">
+              Tu pedido ya esta registrado. Envianos el resumen para confirmarlo mas rapido.
+            </p>
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-stone-950 bg-green-500 px-4 py-3 font-black uppercase text-white shadow-[2px_2px_0_#111312]">
+              <FaWhatsapp /> Confirmar pedido por WhatsApp
             </a>
+            <span>WhatsApp: {WHATSAPP_PHONE_DISPLAY}</span>
           </div>
         )}
       </section>

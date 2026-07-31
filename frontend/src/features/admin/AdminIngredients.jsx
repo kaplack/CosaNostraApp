@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, redirect } from 'react-router-dom';
+import { FiCheckCircle, FiEdit2, FiEye, FiEyeOff, FiPackage, FiPlus, FiSearch, FiX } from 'react-icons/fi';
 import {
   createAdminIngredient,
   getAdminIngredients,
@@ -9,6 +10,7 @@ import {
 } from '../../services/apiAdminBuilder';
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
 import Button from '../../ui/Button';
+import { formatCurrency } from '../../utils/helpers';
 
 const categories = [
   ['base', 'Masa/base'],
@@ -69,10 +71,29 @@ function formatCategory(category) {
   return categories.find(([value]) => value === category)?.[1] || category;
 }
 
+function IngredientStatus({ ingredient }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ingredient.isAvailable ? 'bg-blue-50 text-blue-700' : 'bg-amber-100 text-amber-800'}`}>{ingredient.isAvailable ? 'Disponible' : 'Agotado'}</span>
+      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ingredient.isActive ? 'bg-green-100 text-green-800' : 'bg-stone-200 text-stone-600'}`}>{ingredient.isActive ? 'Activo' : 'Inactivo'}</span>
+    </div>
+  );
+}
+
+function IngredientIconAction({ label, onClick, tone = 'neutral', children }) {
+  const tones = { neutral: 'border-stone-200 text-stone-600 hover:bg-stone-100', blue: 'border-blue-200 text-blue-700 hover:bg-blue-50', green: 'border-green-200 text-green-700 hover:bg-green-50', amber: 'border-amber-200 text-amber-700 hover:bg-amber-50' };
+  return (
+    <span className="group relative inline-flex">
+      <button type="button" onClick={onClick} aria-label={label} className={`grid h-10 w-10 place-items-center rounded-full border text-lg focus:outline-none focus:ring-2 focus:ring-stone-950 focus:ring-offset-2 ${tones[tone]}`}>{children}</button>
+      <span role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 whitespace-nowrap rounded bg-stone-950 px-2 py-1 text-xs font-semibold text-white opacity-0 shadow-lg group-hover:opacity-100 group-focus-within:opacity-100">{label}</span>
+    </span>
+  );
+}
+
 function AdminIngredients() {
   const [ingredients, setIngredients] = useState([]);
   const [form, setForm] = useState(emptyForm);
-  const [filters, setFilters] = useState({ category: '', isAvailable: '' });
+  const [filters, setFilters] = useState({ category: '', status: 'all' });
   const [editingIngredient, setEditingIngredient] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [selectorImageFile, setSelectorImageFile] = useState(null);
@@ -80,6 +101,8 @@ function AdminIngredients() {
   const selectorImageInputRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const currentMargin = useMemo(() => {
     const price = Number(form.pricePerPortion);
@@ -92,17 +115,42 @@ function AdminIngredients() {
     };
   }, [form.costPerPortion, form.pricePerPortion]);
 
+  const visibleIngredients = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return ingredients.filter((ingredient) => {
+      if (filters.category && ingredient.category !== filters.category) return false;
+      if (filters.status === 'available' && !ingredient.isAvailable) return false;
+      if (filters.status === 'unavailable' && ingredient.isAvailable) return false;
+      if (filters.status === 'inactive' && ingredient.isActive) return false;
+      if (query && !ingredient.name.toLocaleLowerCase().includes(query)) return false;
+      return true;
+    });
+  }, [filters, ingredients, searchQuery]);
+
+  const renderPreviewUrl = useMemo(() => imageFile ? URL.createObjectURL(imageFile) : form.imageUrl, [form.imageUrl, imageFile]);
+  const selectorPreviewUrl = useMemo(() => selectorImageFile ? URL.createObjectURL(selectorImageFile) : (form.selectorImageUrl || form.imageUrl), [form.imageUrl, form.selectorImageUrl, selectorImageFile]);
+
+  useEffect(() => () => { if (imageFile && renderPreviewUrl) URL.revokeObjectURL(renderPreviewUrl); }, [imageFile, renderPreviewUrl]);
+  useEffect(() => () => { if (selectorImageFile && selectorPreviewUrl) URL.revokeObjectURL(selectorPreviewUrl); }, [selectorImageFile, selectorPreviewUrl]);
+
+  useEffect(function () {
+    if (!isModalOpen) return undefined;
+    function handleEscape(event) { if (event.key === 'Escape') resetForm(); }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isModalOpen]);
+
   const loadIngredients = useCallback(async function () {
     try {
       setStatus('loading');
       setError('');
-      setIngredients(await getAdminIngredients(filters));
+      setIngredients(await getAdminIngredients());
       setStatus('idle');
     } catch (err) {
       setError(err.message);
       setStatus('error');
     }
-  }, [filters]);
+  }, []);
 
   useEffect(
     function () {
@@ -131,7 +179,17 @@ function AdminIngredients() {
     setSelectorImageFile(null);
     if (imageInputRef.current) imageInputRef.current.value = '';
     if (selectorImageInputRef.current) selectorImageInputRef.current.value = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setError('');
+    setIsModalOpen(true);
+  }
+
+  function startCreate() {
+    setEditingIngredient(null);
+    setForm(emptyForm);
+    setImageFile(null);
+    setSelectorImageFile(null);
+    setError('');
+    setIsModalOpen(true);
   }
 
   function resetForm() {
@@ -142,6 +200,22 @@ function AdminIngredients() {
     if (imageInputRef.current) imageInputRef.current.value = '';
     if (selectorImageInputRef.current) selectorImageInputRef.current.value = '';
     setError('');
+    setIsModalOpen(false);
+  }
+
+  async function toggleAvailability(ingredient) {
+    try {
+      await updateAdminIngredient(ingredient.id, { isAvailable: !ingredient.isAvailable });
+      await loadIngredients();
+    } catch (err) { setError(err.message); }
+  }
+
+  async function toggleActive(ingredient) {
+    if (ingredient.isActive && !window.confirm(`¿Desactivar ${ingredient.name}? Dejara de estar disponible en el constructor.`)) return;
+    try {
+      await updateAdminIngredient(ingredient.id, { isActive: !ingredient.isActive });
+      await loadIngredients();
+    } catch (err) { setError(err.message); }
   }
 
   async function handleSubmit(e) {
@@ -190,23 +264,28 @@ function AdminIngredients() {
 
   return (
     <div className="px-4 py-8">
-      <div className="mb-6">
-        <Link to="/admin" className="text-sm text-blue-500 hover:underline">
-          &larr; Panel admin
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Insumos</h1>
-        <p className="text-sm text-stone-500">
-          Cada insumo tiene porcion, costo, precio y maximo por pizza.
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link to="/admin" className="text-sm text-blue-500 hover:underline">&larr; Dashboard</Link>
+          <h1 className="mt-2 text-2xl font-semibold">Insumos</h1>
+          <p className="text-sm text-stone-500">{ingredients.length} registrados, {ingredients.filter((item) => item.isAvailable && item.isActive).length} disponibles para el constructor.</p>
+        </div>
+        <button type="button" onClick={startCreate} className="inline-flex items-center gap-2 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-stone-950 hover:bg-yellow-300"><FiPlus /> Nuevo insumo</button>
       </div>
 
+      {isModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ingredient-modal-title" onClick={resetForm}>
       <form
         onSubmit={handleSubmit}
-        className="mb-8 grid gap-4 rounded-md border border-stone-200 p-4"
+        onClick={(event) => event.stopPropagation()}
+        className="max-h-[96vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:max-w-5xl sm:rounded-xl sm:p-6"
       >
-        <h2 className="text-lg font-semibold">
-          {editingIngredient ? `Editar ${editingIngredient.name}` : 'Nuevo insumo'}
-        </h2>
+        <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
+          <div><h2 id="ingredient-modal-title" className="text-xl font-semibold">{editingIngredient ? `Editar ${editingIngredient.name}` : 'Nuevo insumo'}</h2><p className="text-sm text-stone-500">Configura precio, comportamiento visual e imágenes.</p></div>
+          <button type="button" onClick={resetForm} aria-label="Cerrar formulario" className="grid h-10 w-10 place-items-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-100"><FiX /></button>
+        </div>
+
+        <h3 className="mt-2 text-sm font-bold uppercase tracking-wide text-stone-500">Información básica y precio</h3>
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="space-y-1">
@@ -301,6 +380,7 @@ function AdminIngredients() {
               className="input w-full"
             />
           </label>
+          <h3 className="border-t border-stone-200 pt-4 text-sm font-bold uppercase tracking-wide text-stone-500 md:col-span-3">Comportamiento en el constructor</h3>
           <label className="space-y-1">
             <span className="text-sm font-medium">Modo visual</span>
             <select
@@ -352,6 +432,7 @@ function AdminIngredients() {
             />
             Permite mitades
           </label>
+          <h3 className="border-t border-stone-200 pt-4 text-sm font-bold uppercase tracking-wide text-stone-500 md:col-span-3">Imágenes del insumo</h3>
           <label className="space-y-1 md:col-span-3">
             <span className="text-sm font-medium">URL imagen sobre la pizza</span>
             <input
@@ -376,6 +457,7 @@ function AdminIngredients() {
                 Archivo seleccionado: {imageFile.name}
               </p>
             )}
+            {renderPreviewUrl && <img src={renderPreviewUrl} alt="Vista previa sobre la pizza" className="mt-2 h-24 w-24 rounded-md bg-stone-100 object-contain" />}
           </label>
           <label className="space-y-1 md:col-span-3">
             <span className="text-sm font-medium">URL imagen para selector</span>
@@ -399,11 +481,12 @@ function AdminIngredients() {
             {selectorImageFile && (
               <p className="text-xs text-stone-500">Archivo seleccionado: {selectorImageFile.name}</p>
             )}
+            {selectorPreviewUrl && <img src={selectorPreviewUrl} alt="Vista previa para selector" className="mt-2 h-24 w-24 rounded-md bg-stone-100 object-contain" />}
           </label>
         </div>
 
         {currentMargin && (
-          <p className="rounded-md bg-stone-100 p-3 text-sm text-stone-700">
+          <p className={`rounded-md p-3 text-sm ${currentMargin.value < 0 ? 'bg-red-100 font-semibold text-red-700' : 'bg-stone-100 text-stone-700'}`}>
             Margen estimado: PEN {currentMargin.value.toFixed(2)} (
             {(currentMargin.percent * 100).toFixed(1)}%)
           </p>
@@ -438,21 +521,23 @@ function AdminIngredients() {
           </p>
         )}
 
-        <div className="flex gap-3">
+        <div className="-mx-5 -mb-5 flex justify-end gap-3 border-t border-stone-200 bg-white px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
           <Button disabled={status === 'saving'} type="small">
             {status === 'saving' ? 'Guardando...' : 'Guardar insumo'}
           </Button>
-          {editingIngredient && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-sm font-semibold text-stone-500 hover:text-stone-800"
-            >
-              Cancelar
-            </button>
-          )}
+          <button type="button" onClick={resetForm} className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold">Cancelar</button>
         </div>
       </form>
+      </div>
+      )}
+
+      <div className="mb-4 flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Buscar insumos</span>
+          <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+          <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Buscar insumo por nombre" className="w-full rounded-md border border-stone-300 bg-white py-3 pl-10 pr-4 text-sm focus:border-stone-950 focus:outline-none focus:ring-1 focus:ring-stone-950" />
+        </label>
+      </div>
 
       <div className="mb-5 flex flex-wrap gap-3">
         <select
@@ -469,22 +554,45 @@ function AdminIngredients() {
           ))}
         </select>
         <select
-          name="isAvailable"
-          value={filters.isAvailable}
+          name="status"
+          value={filters.status}
           onChange={handleFilterChange}
           className="rounded-full border border-stone-200 px-4 py-2 text-sm"
         >
-          <option value="">Todos</option>
-          <option value="true">Disponibles</option>
-          <option value="false">No disponibles</option>
+          <option value="all">Todos los estados</option>
+          <option value="available">Disponibles</option>
+          <option value="unavailable">Agotados</option>
+          <option value="inactive">Inactivos</option>
         </select>
       </div>
 
+      {error && !isModalOpen && <p className="mb-4 rounded-md bg-red-100 p-3 text-sm text-red-700">{error}</p>}
+
       {status === 'loading' ? (
         <p className="text-sm text-stone-500">Cargando insumos...</p>
+      ) : visibleIngredients.length === 0 ? (
+        <p className="rounded-md border border-stone-200 bg-white p-5 text-sm text-stone-500">No encontramos insumos con estos criterios.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] border-collapse text-sm">
+        <>
+        <div className="space-y-3 md:hidden">
+          {visibleIngredients.map((ingredient) => (
+            <article key={ingredient.id} className="rounded-md border border-stone-200 bg-white p-4 shadow-sm">
+              <div className="flex gap-3">
+                {ingredient.selectorImageUrl || ingredient.imageUrl ? <img src={ingredient.selectorImageUrl || ingredient.imageUrl} alt={ingredient.name} className="h-20 w-20 shrink-0 rounded-md bg-stone-100 object-contain" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin img</div>}
+                <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h2 className="font-semibold">{ingredient.name}</h2><p className="text-xs text-stone-500">{formatCategory(ingredient.category)}</p></div><p className="font-bold">{formatCurrency(ingredient.pricePerPortion)}</p></div><div className="mt-2"><IngredientStatus ingredient={ingredient} /></div></div>
+              </div>
+              <div className="my-3 grid grid-cols-2 gap-2 text-xs"><p><span className="text-stone-400">Porción</span><br /><strong>{ingredient.portionQuantity} {ingredient.unit}</strong></p><p><span className="text-stone-400">Máximo</span><br /><strong>{ingredient.maxPortions}</strong></p><p><span className="text-stone-400">Costo</span><br /><strong>{formatCurrency(ingredient.costPerPortion)}</strong></p><p><span className="text-stone-400">Margen</span><br /><strong className={ingredient.margin < 0 ? 'text-red-600' : 'text-green-700'}>{formatCurrency(ingredient.margin)} · {(ingredient.marginPercent * 100).toFixed(1)}%</strong></p></div>
+              <div className="grid grid-cols-3 gap-2 border-t border-stone-200 pt-3">
+                <button type="button" onClick={() => startEdit(ingredient)} className="inline-flex items-center justify-center gap-1 rounded-md bg-blue-50 px-2 py-2 text-xs font-semibold text-blue-700"><FiEdit2 /> Editar</button>
+                <button type="button" onClick={() => toggleAvailability(ingredient)} className="inline-flex items-center justify-center gap-1 rounded-md bg-amber-50 px-2 py-2 text-xs font-semibold text-amber-800">{ingredient.isAvailable ? <FiPackage /> : <FiCheckCircle />}{ingredient.isAvailable ? 'Agotar' : 'Disponible'}</button>
+                <button type="button" onClick={() => toggleActive(ingredient)} className="inline-flex items-center justify-center gap-1 rounded-md bg-stone-100 px-2 py-2 text-xs font-semibold text-stone-700">{ingredient.isActive ? <FiEyeOff /> : <FiEye />}{ingredient.isActive ? 'Desactivar' : 'Activar'}</button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead>
               <tr className="border-b text-left">
                 <th className="py-3 pr-4">Insumo</th>
@@ -493,13 +601,12 @@ function AdminIngredients() {
                 <th className="py-3 pr-4">Costo</th>
                 <th className="py-3 pr-4">Venta</th>
                 <th className="py-3 pr-4">Margen</th>
-                <th className="py-3 pr-4">Max</th>
-                <th className="py-3 pr-4">Visual</th>
+                <th className="py-3 pr-4">Estado</th>
                 <th className="py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {ingredients.map((ingredient) => (
+              {visibleIngredients.map((ingredient) => (
                 <tr key={ingredient.id} className="border-b align-top">
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-3">
@@ -519,10 +626,6 @@ function AdminIngredients() {
                         <p className="text-xs text-stone-500">
                           {ingredient.selectorImageUrl ? 'Selector propio' : 'Selector usa imagen de pizza'}
                         </p>
-                        <p className="text-xs text-stone-500">
-                          {ingredient.isAvailable ? 'Disponible' : 'No disponible'} /{' '}
-                          {ingredient.isActive ? 'Activo' : 'Inactivo'}
-                        </p>
                       </div>
                     </div>
                   </td>
@@ -532,49 +635,23 @@ function AdminIngredients() {
                   <td className="py-3 pr-4">
                     {ingredient.portionQuantity} {ingredient.unit}
                   </td>
-                  <td className="py-3 pr-4">
-                    PEN {ingredient.costPerPortion.toFixed(2)}
-                  </td>
-                  <td className="py-3 pr-4">
-                    PEN {ingredient.pricePerPortion.toFixed(2)}
-                  </td>
-                  <td className="py-3 pr-4">
-                    PEN {ingredient.margin.toFixed(2)} (
-                    {(ingredient.marginPercent * 100).toFixed(1)}%)
-                  </td>
-                  <td className="py-3 pr-4">{ingredient.maxPortions}</td>
-                  <td className="py-3 pr-4">
-                    <p>{ingredient.visualMode === 'layer' ? 'Capa' : 'Disperso'}</p>
-                    <p className="text-xs text-stone-500">
-                      {ingredient.visualMode === 'scatter'
-                        ? `${ingredient.spritesPerPortion} sprites/porcion`
-                        : 'Imagen como capa'}
-                    </p>
-                    {ingredient.visualMode === 'scatter' && ingredient.visualSizeCm && (
-                      <p className="text-xs text-stone-500">
-                        {ingredient.visualSizeCm} cm visual
-                      </p>
-                    )}
-                    <p className="text-xs text-stone-500">
-                      {ingredient.supportsPartialArea
-                        ? 'Permite mitades'
-                        : 'Solo completa'}
-                    </p>
-                  </td>
+                  <td className="py-3 pr-4">{formatCurrency(ingredient.costPerPortion)}</td>
+                  <td className="py-3 pr-4">{formatCurrency(ingredient.pricePerPortion)}</td>
+                  <td className={`py-3 pr-4 font-semibold ${ingredient.margin < 0 ? 'text-red-600' : 'text-green-700'}`}>{formatCurrency(ingredient.margin)} ({(ingredient.marginPercent * 100).toFixed(1)}%)</td>
+                  <td className="py-3 pr-4"><IngredientStatus ingredient={ingredient} /></td>
                   <td className="py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => startEdit(ingredient)}
-                      className="font-semibold text-blue-600 hover:underline"
-                    >
-                      Editar
-                    </button>
+                    <div className="flex justify-end gap-2">
+                      <IngredientIconAction label={`Editar ${ingredient.name}`} onClick={() => startEdit(ingredient)} tone="blue"><FiEdit2 /></IngredientIconAction>
+                      <IngredientIconAction label={ingredient.isAvailable ? `Marcar ${ingredient.name} como agotado` : `Marcar ${ingredient.name} como disponible`} onClick={() => toggleAvailability(ingredient)} tone={ingredient.isAvailable ? 'amber' : 'green'}>{ingredient.isAvailable ? <FiPackage /> : <FiCheckCircle />}</IngredientIconAction>
+                      <IngredientIconAction label={ingredient.isActive ? `Desactivar ${ingredient.name}` : `Activar ${ingredient.name}`} onClick={() => toggleActive(ingredient)}>{ingredient.isActive ? <FiEyeOff /> : <FiEye />}</IngredientIconAction>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

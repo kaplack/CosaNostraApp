@@ -41,6 +41,19 @@ Decisiones base:
 - [x] Historial de eventos del pedido.
 - [x] Seguimiento publico por codigo.
 - [x] Ocultar prioridad del flujo publico por ahora.
+- [x] Alerta global de pedidos nuevos en todo el panel administrativo:
+  - Consultar pedidos nuevos cada 15 segundos.
+  - Reproducir un timbre solo para pedidos nuevos en estado `pending`.
+  - Repetir el timbre cada 25 segundos hasta que el operador marque el aviso como visto, abra el pedido o lo acepte/cancele.
+  - Limitar la repeticion sonora a 10 minutos y mantener separadas las acciones `Ya lo vi` y `Aceptar pedido`.
+  - Exigir activacion manual inicial por las politicas de audio del navegador.
+  - Mostrar control flotante por icono, estado activo/inactivo y tooltip.
+  - Mostrar alerta visual con acceso directo a pedidos.
+- [x] Retirar el envio por WhatsApp desde Admin; la confirmacion corresponde al cliente desde el seguimiento publico.
+- [x] Agregar `Confirmar pedido por WhatsApp` al seguimiento publico:
+  - Abrir el WhatsApp oficial de Cosa Nostra con el resumen completo.
+  - Mantener la web como fuente oficial del pedido.
+  - No bloquear el pedido si el cliente no completa el envio en WhatsApp.
 
 ### 2. Clientes
 
@@ -56,16 +69,68 @@ Decisiones base:
 
 ### 3. Admin base
 
+- [x] Reemplazar el Panel por un Dashboard operativo y responsive:
+  - Resumir pedidos activos, ventas entregadas, pagos por revisar y disponibilidad de carta e insumos.
+  - Mostrar pedidos recientes y cantidades por estado con acceso directo a Pedidos.
+  - Resumir fotos de pizzas, fotos de perfil y aprobaciones pendientes de Comunidad.
+  - Mantener Operacion y Comunidad como bloques de una sola vista, sin submenus innecesarios.
+  - Reservar usuarios, pizzaiolos y visitas para una siguiente etapa con estadisticas y analitica propias.
 - [x] CRUD de pizzas de carta.
+- [x] Renovar la administracion de Carta:
+  - Renombrar `Pizzas` como `Carta` en la experiencia administrativa.
+  - Crear y editar pizzas mediante un modal responsive reutilizable.
+  - Mostrar tabla en escritorio con acciones por icono, tooltip y etiquetas accesibles.
+  - Mostrar cards operativas en movil con acciones de texto corto.
+  - Buscar por nombre o ingrediente y filtrar por visibles, ocultas y agotadas.
+  - Mostrar vista previa de imagen y selector de archivo adaptado a movil.
 - [x] CRUD de tamanos.
+- [x] Renovar la administracion de Tamanos:
+  - Crear y editar mediante modal responsive.
+  - Buscar por nombre y filtrar por activos e inactivos.
+  - Mostrar tabla comparativa en escritorio con acciones por icono y tooltip.
+  - Mostrar cards compactas en movil con diametro, tajadas, multiplicador y precio base.
+  - Permitir activar o desactivar con confirmacion antes de retirarlo del constructor.
 - [x] CRUD de insumos.
+- [x] Renovar la administracion de Insumos:
+  - Crear y editar mediante modal responsive organizado por informacion, precio, constructor e imagenes.
+  - Buscar por nombre y filtrar por categoria, disponibilidad y estado activo.
+  - Simplificar la tabla de escritorio y usar acciones por icono con tooltip.
+  - Mostrar cards operativas en movil con precio, porcion, margen y acciones cortas.
+  - Permitir cambiar disponibilidad y estado activo sin abrir el formulario.
+  - Confirmar antes de desactivar un insumo utilizado por el constructor.
+  - Mostrar margen en tiempo real y destacar valores negativos.
+  - Mantener vistas previas separadas para imagen de render e imagen de selector.
 - [x] Configuracion de Yape/Plin:
   - Numero.
   - Titular.
   - QR.
   - Activo/inactivo.
 - [x] Subida de QR a S3 en `payment_qr/`.
+- [x] Renovar la administracion de Metodos de pago:
+  - Mostrar tabla escalable en escritorio y cards en movil.
+  - Editar cada metodo mediante modal responsive.
+  - Usar icon buttons con tooltip para editar y activar/desactivar.
+  - Mostrar numero formateado, titular, QR, estado y completitud.
+  - Permitir ampliar el QR configurado.
+  - Confirmar antes de retirar un metodo del checkout.
+  - Validar formato de numero y adaptar la seleccion de QR a movil.
+  - Mostrar `Nuevo metodo` como capacidad futura deshabilitada mientras backend, checkout y pedidos solo soporten Yape y Plin.
 - [x] Admin pedidos con ficha de cocina para pizzas personalizadas.
+- [x] Renovar la experiencia operativa de pedidos en Admin:
+  - Pestañas con contadores para nuevos, preparando, en camino, finalizados y todos.
+  - Abrir por defecto los pedidos nuevos.
+  - Buscar por codigo, cliente, telefono o direccion.
+  - Mantener prioridad y estado de pago como filtros secundarios.
+  - Convertir el aviso de pagos por revisar en un filtro rapido.
+  - Mantener lista y detalle lateral fijo en escritorio sin acciones duplicadas en la tabla.
+  - Mostrar cards compactas y detalle de pantalla completa en movil.
+- [x] Unificar la moderacion de Comunidad en una cola de Aprobaciones:
+  - Combinar fotos de pizzas y fotos de perfil mediante el tipo `pizza_photo` o `profile_photo`.
+  - Separar pendientes, aprobadas, rechazadas y todas mediante pestanas con contadores.
+  - Buscar por contenido, usuario o referencia y filtrar por tipo.
+  - Mostrar tabla operativa en escritorio y cards en movil.
+  - Usar acciones accesibles por icono con tooltip y vista ampliada de la imagen.
+  - Mantener los endpoints de moderacion existentes para cada tipo de contenido.
 
 ### 4. Constructor de pizza
 
@@ -189,6 +254,13 @@ Objetivo: dejar la app lista para pruebas con pedidos reales supervisados.
 - [x] Reemplazar la tabla de pedidos por tarjetas operativas en pantallas pequenas.
 - [x] Validar visualmente las tarjetas de pedidos en un celular real.
 - [ ] Repetir estos escenarios desde la interfaz en un celular real.
+
+### Avance de operacion web - 30/07/2026
+
+- [x] Validar que el admin detecta y actualiza pedidos nuevos automaticamente.
+- [x] Validar el timbre despues de activar manualmente el sonido en el navegador.
+- [x] Validar el acceso del cliente para confirmar su pedido por el WhatsApp del negocio.
+- [ ] Validar timbre y confirmacion por WhatsApp desde Android e iPhone.
 
 ### Dashboard operativo del admin
 
