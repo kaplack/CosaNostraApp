@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, redirect, useLoaderData, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { FiArrowRight, FiCreditCard, FiRefreshCw } from 'react-icons/fi';
+import { FiArrowRight, FiCreditCard, FiEdit3, FiRefreshCw, FiSave, FiX } from 'react-icons/fi';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
 import { getMyOrders } from '../../services/apiRestaurant';
 import { createMySavedPizzaFromOrder, getMySavedPizzas } from '../../services/apiCustomerPizzas';
@@ -27,12 +27,17 @@ function itemOrigin(item) {
   return 'Carta';
 }
 
+function ingredientNames(recipe) {
+  return [...new Set((recipe?.items || []).map((item) => item.name).filter(Boolean))].join(', ') || 'Sin ingredientes registrados';
+}
+
 function CustomerOrders() {
   const { orders, savedPizzas: initialSavedPizzas } = useLoaderData();
   const [savedPizzas, setSavedPizzas] = useState(initialSavedPizzas);
   const [draftNames, setDraftNames] = useState({});
   const [savingItemId, setSavingItemId] = useState(null);
   const [message, setMessage] = useState('');
+  const [recoveryOrder, setRecoveryOrder] = useState(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -44,21 +49,20 @@ function CustomerOrders() {
     navigate('/cart');
   }
 
-  const recoverablePizzas = orders.flatMap((order) =>
-    order.status === 'delivered'
-      ? order.cart
-          .filter((item) => item.isCustom && item.customRecipe)
-          .map((item) => ({
-            order,
-            item,
-            pizza: savedPizzas.find((pizza) =>
-              Number(pizza.id) === Number(item.savedPizzaId) ||
-              JSON.stringify(pizza.recipe) === JSON.stringify(item.customRecipe),
-            ),
-          }))
-          .filter((entry) => !entry.pizza)
-      : [],
-  );
+  function recoverablePizzasForOrder(order) {
+    if (order.status !== 'delivered') return [];
+    return order.cart
+      .filter((item) => item.isCustom && item.customRecipe)
+      .map((item) => ({
+        order,
+        item,
+        pizza: savedPizzas.find((pizza) =>
+          Number(pizza.id) === Number(item.savedPizzaId) ||
+          JSON.stringify(pizza.recipe) === JSON.stringify(item.customRecipe),
+        ),
+      }))
+      .filter((entry) => !entry.pizza);
+  }
 
   function entryKey(entry) {
     return `${entry.order.id}:${entry.item.pizzaId}`;
@@ -110,7 +114,10 @@ function CustomerOrders() {
         </div>
       ) : (
         <div className="grid gap-4">
-          {orders.map((order) => (
+          {message && <p className="border-2 border-stone-950 bg-[#f9bd16] p-3 text-sm font-semibold">{message}</p>}
+          {orders.map((order) => {
+            const recoverablePizzas = recoverablePizzasForOrder(order);
+            return (
             <article key={order.id} className="grid gap-4 border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[5px_5px_0_#111312] sm:grid-cols-[minmax(240px,1.2fr)_minmax(260px,1.2fr)_auto] sm:items-center">
               <div className="min-w-0">
                 <p className="text-[9px] font-black uppercase tracking-[0.16em] text-stone-500">Pedido</p>
@@ -139,36 +146,62 @@ function CustomerOrders() {
               </div>
 
               <div className="flex items-center justify-between gap-3 sm:justify-end">
+                {recoverablePizzas.length > 0 && (
+                  <button type="button" onClick={() => setRecoveryOrder(order)} title="Guardar pizzas personalizadas" aria-label={`Guardar pizzas personalizadas del pedido ${order.id}`} className="saved-pizza-action relative bg-[#1779a8] text-white">
+                    <FiSave />
+                    <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full border-2 border-stone-950 bg-[#d7261e] px-1 text-[8px] font-black text-white">{recoverablePizzas.length}</span>
+                  </button>
+                )}
                 <button type="button" onClick={() => repeatOrder(order)} title="Repetir pedido" aria-label={`Repetir pedido ${order.id}`} className="saved-pizza-action bg-[#f9bd16]"><FiRefreshCw /></button>
                 <Link to={`/order/${order.id}`} title="Ver seguimiento" aria-label={`Ver seguimiento del pedido ${order.id}`} className="saved-pizza-action bg-white"><FiArrowRight /></Link>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
-
-      {recoverablePizzas.length > 0 && (
-        <section className="mt-10 border-t-[4px] border-stone-950 pt-7">
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d7261e]">Recetas de pedidos entregados</p>
-          <h2 className="cn-display mt-1 text-4xl uppercase italic">Recrea tu pizza</h2>
-          <p className="mt-2 max-w-2xl text-sm text-stone-600">Guarda la receta tal como llegó o vuelve al builder para mejorarla.</p>
-          {message && <p className="mt-4 border-2 border-stone-950 bg-[#fff8e8] p-3 text-sm font-semibold">{message}</p>}
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {recoverablePizzas.map((entry) => (
-              <article key={entryKey(entry)} className="border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[4px_4px_0_#111312]">
-                <h3 className="cn-display text-2xl uppercase">{entry.item.name}</h3>
-                <p className="text-xs font-semibold text-stone-500">Pedido {entry.order.id}</p>
-                <input value={draftNames[entryKey(entry)] || ''} onChange={(event) => setDraftNames((current) => ({ ...current, [entryKey(entry)]: event.target.value }))} placeholder="Nombre para guardar esta pizza" className="mt-4 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm" />
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <button type="button" disabled={savingItemId === entryKey(entry)} onClick={() => saveFromOrder(entry)} className="border-2 border-stone-950 bg-[#f9bd16] px-4 py-3 text-xs font-black uppercase shadow-[3px_3px_0_#111312] disabled:opacity-50">{savingItemId === entryKey(entry) ? 'Guardando...' : 'Guardar esta pizza'}</button>
-                  <button type="button" onClick={() => editInBuilder(entry)} className="border-2 border-stone-950 bg-white px-4 py-3 text-xs font-black uppercase">Editar y mejorar</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
       </div>
+
+      {recoveryOrder && recoverablePizzasForOrder(recoveryOrder).length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-end bg-stone-950/75 backdrop-blur-sm sm:items-center sm:justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="recovery-modal-title" onClick={() => setRecoveryOrder(null)}>
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col border-[3px] border-stone-950 bg-[#fff8e8] shadow-[8px_8px_0_#d7261e]" onClick={(event) => event.stopPropagation()}>
+            <header className="flex items-center justify-between gap-4 border-b-[3px] border-stone-950 bg-[#f9bd16] px-4 py-3">
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.18em]">Pedido {recoveryOrder.id}</p>
+                <h2 id="recovery-modal-title" className="cn-display text-3xl uppercase italic leading-none">Guardar mis pizzas</h2>
+              </div>
+              <button type="button" onClick={() => setRecoveryOrder(null)} className="grid h-10 w-10 place-items-center border-2 border-stone-950 bg-white text-xl" aria-label="Cerrar"><FiX /></button>
+            </header>
+            <div className="overflow-y-auto p-4 sm:p-5">
+              <p className="text-sm font-semibold text-stone-600">Elige cuáles quieres conservar. Puedes ponerles un nombre y guardarlas una por una.</p>
+              <div className="mt-4 overflow-hidden border-[3px] border-stone-950 bg-white">
+                <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)_170px] gap-4 border-b-[3px] border-stone-950 bg-stone-950 px-4 py-2 text-[9px] font-black uppercase tracking-[0.14em] text-white md:grid">
+                  <span>Creación</span><span>Nombre</span><span>Acciones</span>
+                </div>
+                <div className="divide-y-[3px] divide-stone-950">
+                  {recoverablePizzasForOrder(recoveryOrder).map((entry, index) => (
+                    <article key={entryKey(entry)} className="grid gap-4 p-4 md:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)_170px] md:items-center">
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#d7261e]">Creación {index + 1}</p>
+                        <h3 className="cn-display mt-1 text-2xl uppercase leading-none">{entry.item.savedPizzaName || entry.item.name}</h3>
+                        <p className="mt-2 text-xs leading-5 text-stone-600"><strong>Ingredientes:</strong> {ingredientNames(entry.item.customRecipe)}</p>
+                      </div>
+                      <label className="block text-[10px] font-black uppercase">
+                        Nombre en Mis pizzas
+                        <input value={draftNames[entryKey(entry)] || ''} onChange={(event) => setDraftNames((current) => ({ ...current, [entryKey(entry)]: event.target.value }))} placeholder={entry.item.savedPizzaName || entry.item.name || 'Mi pizza'} className="mt-2 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm font-semibold normal-case" />
+                      </label>
+                      <div className="flex items-center gap-2 md:justify-center">
+                        <button type="button" disabled={savingItemId === entryKey(entry)} onClick={() => saveFromOrder(entry)} title={savingItemId === entryKey(entry) ? 'Guardando...' : 'Guardar en Mis pizzas'} aria-label={savingItemId === entryKey(entry) ? 'Guardando pizza' : `Guardar ${entry.item.savedPizzaName || entry.item.name} en Mis pizzas`} className="grid h-11 w-11 place-items-center border-[3px] border-stone-950 bg-[#f9bd16] text-lg shadow-[3px_3px_0_#111312] disabled:opacity-50"><FiSave /></button>
+                        <button type="button" onClick={() => editInBuilder(entry)} title="Editar en el constructor" aria-label={`Editar ${entry.item.savedPizzaName || entry.item.name} en el constructor`} className="grid h-11 w-11 place-items-center border-2 border-stone-950 bg-white text-lg"><FiEdit3 /></button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
