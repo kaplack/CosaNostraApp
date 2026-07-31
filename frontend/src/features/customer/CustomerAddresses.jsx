@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiEdit2, FiExternalLink, FiMapPin, FiPlus, FiStar, FiTrash2, FiX } from 'react-icons/fi';
+import { FiCrosshair, FiEdit2, FiExternalLink, FiMapPin, FiPlus, FiStar, FiTrash2, FiX } from 'react-icons/fi';
 import { redirect } from 'react-router-dom';
 import {
   createMyAddress,
@@ -8,6 +8,7 @@ import {
   updateMyAddress,
 } from '../../services/apiCustomerAddresses';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
+import { getAddress } from '../../services/apiGeocoding';
 
 const emptyForm = {
   label: '',
@@ -27,6 +28,8 @@ function addressToForm(address) {
 
 function AddressModal({ address, status, error, onSave, onClose }) {
   const [form, setForm] = useState(address ? addressToForm(address) : emptyForm);
+  const [locationStatus, setLocationStatus] = useState('idle');
+  const [locationError, setLocationError] = useState('');
 
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
@@ -34,6 +37,60 @@ function AddressModal({ address, status, error, onSave, onClose }) {
       ...current,
       [name]: type === 'checkbox' ? checked : value,
     }));
+  }
+
+  function requestPosition() {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 60000,
+      });
+    });
+  }
+
+  async function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError('Este navegador no permite obtener tu ubicación.');
+      return;
+    }
+
+    try {
+      setLocationStatus('loading');
+      setLocationError('');
+      const { coords } = await requestPosition();
+      const latitude = Number(coords.latitude.toFixed(6));
+      const longitude = Number(coords.longitude.toFixed(6));
+      const mapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+      let suggestedAddress = '';
+      try {
+        const location = await getAddress({ latitude, longitude });
+        suggestedAddress = [
+          location.locality || location.city,
+          location.principalSubdivision,
+          location.postcode,
+          location.countryName,
+        ].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join(', ');
+      } catch {
+        // The coordinates are still useful when reverse geocoding is unavailable.
+      }
+
+      setForm((current) => ({
+        ...current,
+        position: mapUrl,
+        address: suggestedAddress || current.address,
+      }));
+      setLocationStatus('success');
+    } catch (locationFailure) {
+      const messages = {
+        1: 'Necesitamos permiso para usar tu ubicación.',
+        2: 'No pudimos detectar tu ubicación. Revisa la señal e inténtalo otra vez.',
+        3: 'La ubicación tardó demasiado. Inténtalo nuevamente.',
+      };
+      setLocationError(messages[locationFailure.code] || 'No pudimos obtener tu ubicación.');
+      setLocationStatus('idle');
+    }
   }
 
   return (
@@ -45,6 +102,11 @@ function AddressModal({ address, status, error, onSave, onClose }) {
         </header>
 
         <form onSubmit={(event) => { event.preventDefault(); onSave(form); }} className="overflow-y-auto p-4 sm:p-5">
+          <button type="button" onClick={useCurrentLocation} disabled={locationStatus === 'loading'} className="mb-4 inline-flex w-full items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#1779a8] px-4 py-3 text-xs font-black uppercase text-white shadow-[3px_3px_0_#111312] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">
+            <FiCrosshair className={locationStatus === 'loading' ? 'animate-spin' : ''} />
+            {locationStatus === 'loading' ? 'Ubicando...' : locationStatus === 'success' ? 'Ubicación obtenida' : 'Usar mi ubicación'}
+          </button>
+          {locationError && <p role="alert" className="mb-4 border-2 border-red-700 bg-red-100 p-3 text-xs font-bold text-red-700">{locationError}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs font-black uppercase">
               Nombre
