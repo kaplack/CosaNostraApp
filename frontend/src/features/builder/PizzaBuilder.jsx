@@ -27,6 +27,7 @@ import {
 import { getStoredCustomer } from '../../services/apiCustomerAuth';
 import { createMySavedPizza } from '../../services/apiCustomerPizzas';
 import Button from '../../ui/Button';
+import Loader from '../../ui/Loader';
 import { formatCurrency } from '../../utils/helpers';
 import { recipeSelectionLabel } from '../../utils/recipeDisplay';
 import { addItem } from '../cart/cartSlice';
@@ -590,7 +591,7 @@ function PizzaBuilder() {
   }
 
   if (status === 'loading') {
-    return <p className="px-4 py-8 text-sm text-stone-500">Cargando constructor...</p>;
+    return <Loader />;
   }
 
   if (status === 'error') {

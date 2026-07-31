@@ -8,8 +8,10 @@ import {
   FiPackage,
   FiPlus,
   FiSearch,
+  FiShare2,
   FiX,
 } from 'react-icons/fi';
+import ShareMenuModal from '../menu/ShareMenuModal';
 import {
   createAdminPizza,
   getAdminPizzas,
@@ -112,6 +114,7 @@ function AdminPizzas() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   const activeCount = useMemo(
     () => pizzas.filter((pizza) => pizza.isActive).length,
@@ -266,9 +269,14 @@ function AdminPizzas() {
           <h1 className="mt-2 text-2xl font-semibold">Carta</h1>
           <p className="text-sm text-stone-500">{pizzas.length} productos registrados, {activeCount} visibles en carta.</p>
         </div>
-        <button type="button" onClick={startCreate} className="inline-flex items-center gap-2 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-stone-950 hover:bg-yellow-300">
-          <FiPlus aria-hidden="true" /> Nueva pizza
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setIsShareOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-bold text-stone-700 hover:bg-stone-50">
+            <FiShare2 aria-hidden="true" /> Compartir carta
+          </button>
+          <button type="button" onClick={startCreate} className="inline-flex items-center gap-2 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-stone-950 hover:bg-yellow-300">
+            <FiPlus aria-hidden="true" /> Nueva pizza
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 flex gap-2">
@@ -377,6 +385,7 @@ function AdminPizzas() {
           </form>
         </div>
       )}
+      {isShareOpen && <ShareMenuModal admin onClose={() => setIsShareOpen(false)} />}
     </div>
   );
 }

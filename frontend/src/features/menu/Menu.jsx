@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiShare2 } from 'react-icons/fi';
 import { Link, useLoaderData } from 'react-router-dom';
 import { getBuilderPizzaSizes, getMenu } from '../../services/apiRestaurant';
 import MenuItem from './MenuItem';
+import ShareMenuModal from './ShareMenuModal';
 
 function Menu() {
   const menu = useLoaderData();
   const [sizes, setSizes] = useState([]);
   const [selectedSizeId, setSelectedSizeId] = useState('');
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   useEffect(function () {
     async function loadSizes() {
       const nextSizes = await getBuilderPizzaSizes();
       setSizes(nextSizes);
-      setSelectedSizeId(String(nextSizes[0]?.id || ''));
+      const defaultSize = nextSizes.find((size) =>
+        size.name.toLocaleLowerCase().includes('familiar'),
+      ) || nextSizes.reduce(
+        (largest, size) => (!largest || size.diameterCm > largest.diameterCm ? size : largest),
+        null,
+      );
+      setSelectedSizeId(String(defaultSize?.id || ''));
     }
     loadSizes();
   }, []);
@@ -34,9 +42,14 @@ function Menu() {
             <h1 className="cn-display text-6xl uppercase italic leading-none text-stone-950 drop-shadow-[4px_4px_0_#d7261e] sm:text-8xl">Nuestra carta</h1>
             <p className="mt-4 max-w-xl text-sm font-semibold leading-6 text-stone-700 sm:text-base">Elige una pizza de la casa, selecciona el tamaño y nosotros nos encargamos del resto.</p>
           </div>
-          <Link to="/builder" className="cn-shadow relative z-10 inline-flex items-center gap-3 border-[3px] border-stone-950 bg-[#f9bd16] px-6 py-3 text-sm font-black uppercase transition hover:-translate-y-1">
-            Crear mi pizza <FiArrowRight className="text-xl" />
-          </Link>
+          <div className="relative z-10 flex flex-wrap gap-3">
+            <button type="button" onClick={() => setIsShareOpen(true)} className="inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#fff8e8] px-5 py-3 text-sm font-black uppercase shadow-[4px_4px_0_#111312] transition hover:-translate-y-1">
+              <FiShare2 className="text-lg" /> Compartir carta
+            </button>
+            <Link to="/builder" className="cn-shadow inline-flex items-center gap-3 border-[3px] border-stone-950 bg-[#f9bd16] px-6 py-3 text-sm font-black uppercase transition hover:-translate-y-1">
+              Crear mi pizza <FiArrowRight className="text-xl" />
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -53,7 +66,7 @@ function Menu() {
                   type="button"
                   key={size.id}
                   onClick={() => setSelectedSizeId(String(size.id))}
-                  className={`border-[3px] border-stone-950 px-4 py-2 text-xs font-black uppercase tracking-wide transition hover:-translate-y-0.5 ${
+                  className={`whitespace-nowrap border-[3px] border-stone-950 px-2 py-2 text-[10px] font-black uppercase tracking-normal transition hover:-translate-y-0.5 sm:px-4 sm:text-xs sm:tracking-wide ${
                     selectedSizeId === String(size.id)
                       ? 'bg-stone-950 text-yellow-300 shadow-[3px_3px_0_#d7261e]'
                       : 'bg-[#fff8e8] text-stone-950 shadow-[3px_3px_0_#111312]'
@@ -75,6 +88,7 @@ function Menu() {
           ))}
         </ul>
       </section>
+      {isShareOpen && <ShareMenuModal onClose={() => setIsShareOpen(false)} />}
     </div>
   );
 }
