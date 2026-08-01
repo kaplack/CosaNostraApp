@@ -5,13 +5,19 @@ import { getBuilderPizzaSizes, getMenu, getMenuCategories } from '../../services
 import MenuItem from './MenuItem';
 import ShareMenuModal from './ShareMenuModal';
 
+function categoryItemCountLabel(category, count) {
+  if (category.productType === 'beverage') return `${count} ${count === 1 ? 'bebida' : 'bebidas'}`;
+  if (category.productType === 'pizza') return `${count} ${count === 1 ? 'pizza' : 'pizzas'}`;
+  return `${count} ${count === 1 ? 'producto' : 'productos'}`;
+}
+
 function CategorySheetPreview({ category, pizzas, selectedSize }) {
   return (
     <>
       <header className="flex items-center justify-between gap-3 border-b-[4px] border-stone-950 bg-[#f9bd16] px-3 py-3 sm:px-6">
         <div className="min-w-0">
           <p className="cn-display pr-2 text-3xl uppercase italic leading-none text-stone-800 sm:text-4xl">{category.name}</p>
-          <p className="text-[9px] font-black uppercase text-stone-600">{pizzas.length} {pizzas.length === 1 ? 'pizza' : 'pizzas'}</p>
+          <p className="text-[9px] font-black uppercase text-stone-600">{categoryItemCountLabel(category, pizzas.length)}</p>
         </div>
       </header>
       <div className="h-[38px] border-b-2 border-stone-950 bg-[#fff8e8]/80" />
@@ -235,7 +241,7 @@ function Menu() {
             <header className="border-b-[4px] border-stone-950 bg-[#f9bd16] px-3 py-3 sm:px-6">
               <div className="min-w-0">
                 <p className="cn-display pr-2 text-3xl uppercase italic leading-none sm:text-4xl">{currentCategory.name}</p>
-                <p className="text-[9px] font-black uppercase text-stone-600">{currentCategoryPizzas.length} {currentCategoryPizzas.length === 1 ? 'pizza' : 'pizzas'}</p>
+                <p className="text-[9px] font-black uppercase text-stone-600">{categoryItemCountLabel(currentCategory, currentCategoryPizzas.length)}</p>
               </div>
             </header>
 
