@@ -18,6 +18,12 @@ export async function getMenu() {
   return data;
 }
 
+export async function getMenuCategories() {
+  const res = await fetch(`${API_URL}/menu/categories`);
+  const { data } = await getJson(res, 'No pudimos cargar las categorías');
+  return data;
+}
+
 export async function getBuilderPizzaSizes() {
   const res = await fetch(`${API_URL}/builder/sizes`);
   const { data } = await getJson(res, 'No pudimos cargar los tamanos');

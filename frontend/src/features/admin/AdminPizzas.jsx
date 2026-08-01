@@ -14,6 +14,7 @@ import {
 import ShareMenuModal from '../menu/ShareMenuModal';
 import {
   createAdminPizza,
+  getAdminMenuCategories,
   getAdminPizzas,
   updateAdminPizza,
   uploadAdminPizzaImage,
@@ -28,6 +29,7 @@ const emptyForm = {
   imageUrl: '',
   soldOut: false,
   isActive: true,
+  categoryId: '',
 };
 
 function pizzaToForm(pizza) {
@@ -38,6 +40,7 @@ function pizzaToForm(pizza) {
     imageUrl: pizza.imageUrl,
     soldOut: pizza.soldOut,
     isActive: pizza.isActive,
+    categoryId: String(pizza.categoryId || ''),
   };
 }
 
@@ -105,6 +108,7 @@ function PizzaActions({ pizza, onEdit, onToggleActive, onToggleSoldOut, mobile =
 
 function AdminPizzas() {
   const [pizzas, setPizzas] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingPizza, setEditingPizza] = useState(null);
   const [imageFile, setImageFile] = useState(null);
@@ -114,6 +118,7 @@ function AdminPizzas() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [isShareOpen, setIsShareOpen] = useState(false);
 
   const activeCount = useMemo(
@@ -127,11 +132,12 @@ function AdminPizzas() {
       if (activeFilter === 'visible' && !pizza.isActive) return false;
       if (activeFilter === 'hidden' && pizza.isActive) return false;
       if (activeFilter === 'sold_out' && !pizza.soldOut) return false;
+      if (categoryFilter !== 'all' && String(pizza.categoryId) !== categoryFilter) return false;
       if (!query) return true;
       return [pizza.name, ...pizza.ingredients]
         .some((value) => String(value).toLocaleLowerCase().includes(query));
     });
-  }, [activeFilter, pizzas, searchQuery]);
+  }, [activeFilter, categoryFilter, pizzas, searchQuery]);
 
   const imagePreviewUrl = useMemo(
     () => (imageFile ? URL.createObjectURL(imageFile) : form.imageUrl),
@@ -167,7 +173,12 @@ function AdminPizzas() {
     try {
       setStatus('loading');
       setError('');
-      setPizzas(await getAdminPizzas());
+      const [nextPizzas, nextCategories] = await Promise.all([
+        getAdminPizzas(),
+        getAdminMenuCategories(),
+      ]);
+      setPizzas(nextPizzas);
+      setCategories(nextCategories);
       setStatus('idle');
     } catch (err) {
       setError(err.message);
@@ -194,7 +205,8 @@ function AdminPizzas() {
 
   function startCreate() {
     setEditingPizza(null);
-    setForm(emptyForm);
+    const classicCategory = categories.find((category) => category.slug === 'clasicas');
+    setForm({ ...emptyForm, categoryId: String(classicCategory?.id || categories[0]?.id || '') });
     setImageFile(null);
     setError('');
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -279,11 +291,18 @@ function AdminPizzas() {
         </div>
       </div>
 
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar en la carta</span>
           <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Buscar por nombre o ingrediente" className="w-full rounded-md border border-stone-300 bg-white py-3 pl-10 pr-4 text-sm focus:border-stone-950 focus:outline-none focus:ring-1 focus:ring-stone-950" />
+        </label>
+        <label className="sm:w-56">
+          <span className="sr-only">Filtrar por categoría</span>
+          <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="w-full rounded-md border border-stone-300 bg-white px-3 py-3 text-sm focus:border-stone-950 focus:outline-none focus:ring-1 focus:ring-stone-950">
+            <option value="all">Todas las categorías</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
         </label>
       </div>
 
@@ -314,7 +333,7 @@ function AdminPizzas() {
                 <div className="flex gap-3">
                   {pizza.imageUrl ? <img src={pizza.imageUrl} alt={pizza.name} className="h-20 w-20 shrink-0 rounded-md object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin foto</div>}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2"><h2 className="font-semibold">{pizza.name}</h2><p className="shrink-0 font-bold">{formatCurrency(pizza.unitPrice)}</p></div>
+                    <div className="flex items-start justify-between gap-2"><div><h2 className="font-semibold">{pizza.name}</h2><p className="text-xs text-stone-400">{pizza.category?.name || 'Sin categoría'}</p></div><p className="shrink-0 font-bold">{formatCurrency(pizza.unitPrice)}</p></div>
                     <div className="mt-2"><PizzaStatus pizza={pizza} /></div>
                   </div>
                 </div>
@@ -330,7 +349,7 @@ function AdminPizzas() {
               <tbody>
                 {visiblePizzas.map((pizza) => (
                   <tr key={pizza.id} className="border-b align-middle hover:bg-stone-50">
-                    <td className="py-3 pr-4"><div className="flex items-center gap-3">{pizza.imageUrl ? <img src={pizza.imageUrl} alt={pizza.name} className="h-16 w-16 rounded-md object-cover" /> : <div className="grid h-16 w-16 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin foto</div>}<div><p className="font-semibold">{pizza.name}</p><p className="text-xs text-stone-400">#{pizza.id}</p></div></div></td>
+                    <td className="py-3 pr-4"><div className="flex items-center gap-3">{pizza.imageUrl ? <img src={pizza.imageUrl} alt={pizza.name} className="h-16 w-16 rounded-md object-cover" /> : <div className="grid h-16 w-16 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin foto</div>}<div><p className="font-semibold">{pizza.name}</p><p className="text-xs text-stone-400">{pizza.category?.name || 'Sin categoría'} · #{pizza.id}</p></div></div></td>
                     <td className="py-3 pr-4 font-semibold">{formatCurrency(pizza.unitPrice)}</td>
                     <td className="py-3 pr-4"><PizzaStatus pizza={pizza} /></td>
                     <td className="max-w-sm py-3 pr-4 text-stone-600">{pizza.ingredients.join(', ') || 'Sin ingredientes'}</td>
@@ -355,6 +374,7 @@ function AdminPizzas() {
               <label className="space-y-1"><span className="text-sm font-medium">Nombre</span><input name="name" value={form.name} onChange={handleChange} required className="input w-full" /></label>
               <label className="space-y-1"><span className="text-sm font-medium">Precio</span><input name="unitPrice" type="number" min="0" step="0.01" value={form.unitPrice} onChange={handleChange} required className="input w-full" /></label>
             </div>
+            <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Categoría</span><select name="categoryId" value={form.categoryId} onChange={handleChange} required className="input w-full bg-white"><option value="">Selecciona una categoría</option>{categories.filter((category) => category.isActive).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
             <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Ingredientes</span><input name="ingredients" value={form.ingredients} onChange={handleChange} placeholder="tomate, mozzarella, albahaca" className="input w-full" /></label>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-[120px_1fr]">

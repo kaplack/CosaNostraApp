@@ -45,7 +45,7 @@ function MenuItem({ pizza, selectedSize, index }) {
   }
 
   return (
-    <li className={`relative grid min-h-[158px] grid-cols-[38%_1fr] overflow-hidden border-[4px] border-stone-950 bg-[#fff8e8] shadow-[4px_4px_0_#111312] sm:flex sm:min-h-full sm:flex-col sm:shadow-[5px_5px_0_#111312] ${index % 3 === 1 ? 'lg:translate-y-3 lg:rotate-1' : index % 3 === 2 ? 'lg:-rotate-1' : 'lg:rotate-[-0.5deg]'}`}>
+    <li className={`cn-newsprint relative grid min-h-[158px] grid-cols-[38%_1fr] overflow-hidden border-[4px] border-stone-950 sm:flex sm:min-h-full sm:flex-col ${index % 3 === 1 ? 'lg:translate-y-3 lg:rotate-1' : index % 3 === 2 ? 'lg:-rotate-1' : 'lg:rotate-[-0.5deg]'}`}>
       {index === 0 && !soldOut && (
         <span className="absolute left-0 top-2 z-10 bg-[#f9bd16] px-2 py-1 text-[9px] font-black uppercase text-stone-950 shadow-[2px_2px_0_#111312] sm:top-4 sm:px-4 sm:text-xs sm:shadow-[3px_3px_0_#111312]">Favorita</span>
       )}
@@ -71,7 +71,7 @@ function MenuItem({ pizza, selectedSize, index }) {
         <p className="mt-2 line-clamp-2 text-xs capitalize leading-4 text-stone-600 sm:mt-3 sm:text-sm sm:leading-5">{ingredients.join(', ')}</p>
       </div>
 
-      <div className="col-span-2 flex min-h-12 items-center justify-between gap-3 border-t-[3px] border-stone-950 bg-[#fff8e8] px-3 py-2 sm:mt-auto sm:px-5 sm:py-4">
+      <div className="cn-newsprint col-span-2 flex min-h-12 items-center justify-between gap-3 border-t-[3px] border-stone-950 px-3 py-2 sm:mt-auto sm:px-5 sm:py-4">
         {!soldOut ? (
           <div className="min-w-0">
             <p className="text-base font-black leading-none text-[#d7261e] sm:text-xl">{formatCurrency(sizedPrice)}</p>

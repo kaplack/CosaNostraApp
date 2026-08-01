@@ -5,6 +5,7 @@ import {
   findMenuItemInstance,
   updateMenuItem,
 } from '../models/menuModel.js';
+import { findMenuCategories, MenuCategory } from '../models/menuCategoryModel.js';
 import { deleteObject, uploadPizzaImage } from '../services/s3Service.js';
 
 function badRequest(message) {
@@ -57,7 +58,26 @@ function normalizePizzaPayload(body, { partial = false } = {}) {
   if (body.soldOut !== undefined) payload.soldOut = Boolean(body.soldOut);
   if (body.isActive !== undefined) payload.isActive = Boolean(body.isActive);
 
+  if (!partial || body.categoryId !== undefined) {
+    const categoryId = Number(body.categoryId);
+    if (!Number.isInteger(categoryId) || categoryId < 1) throw badRequest('La categoría es requerida');
+    payload.categoryId = categoryId;
+  }
+
   return payload;
+}
+
+async function validateCategory(categoryId) {
+  const category = await MenuCategory.findOne({ where: { id: categoryId, isActive: true } });
+  if (!category) throw badRequest('La categoría seleccionada no está disponible');
+}
+
+export async function listAdminMenuCategories(req, res, next) {
+  try {
+    res.json({ status: 'success', data: await findMenuCategories({ activeOnly: false }) });
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function listAdminPizzas(req, res, next) {
@@ -71,7 +91,9 @@ export async function listAdminPizzas(req, res, next) {
 
 export async function createAdminPizza(req, res, next) {
   try {
-    const pizza = await createMenuItem(normalizePizzaPayload(req.body));
+    const payload = normalizePizzaPayload(req.body);
+    await validateCategory(payload.categoryId);
+    const pizza = await createMenuItem(payload);
     res.status(201).json({ status: 'success', data: pizza });
   } catch (err) {
     next(err);
@@ -80,9 +102,11 @@ export async function createAdminPizza(req, res, next) {
 
 export async function updateAdminPizza(req, res, next) {
   try {
+    const payload = normalizePizzaPayload(req.body, { partial: true });
+    if (payload.categoryId !== undefined) await validateCategory(payload.categoryId);
     const pizza = await updateMenuItem(
       req.params.id,
-      normalizePizzaPayload(req.body, { partial: true })
+      payload
     );
 
     if (!pizza) throw notFound(`Pizza ${req.params.id} no encontrada`);

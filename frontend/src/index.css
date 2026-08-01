@@ -30,6 +30,30 @@ body {
     background-size: 9px 9px;
   }
 
+  .cn-newsprint {
+    background-color: #ece1c85e;
+    background-image: radial-gradient(circle, rgb(17 19 18 / 0.11) 0 0.8px, transparent 1px);
+    background-size: 7px 7px;
+  }
+
+  .cn-newsprint-panel {
+    background-color: var(--cn-paper);
+    background-image:
+      radial-gradient(circle, rgb(17 19 18 / 0.14) 0 0.9px, transparent 1.1px),
+      radial-gradient(circle, rgb(215 38 30 / 0.07) 0 0.8px, transparent 1px);
+    background-size: 7px 7px, 11px 11px;
+  }
+
+  .cn-menu-sheet.is-animating {
+    transition: transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cn-menu-sheet.is-animating {
+      transition-duration: 1ms;
+    }
+  }
+
   .cn-display {
     font-family: Impact, 'Anton', Haettenschweiler, 'Arial Narrow Bold', sans-serif;
     font-synthesis: style;

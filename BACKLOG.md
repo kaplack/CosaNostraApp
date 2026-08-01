@@ -192,6 +192,39 @@ Decisiones base:
 - [x] Footer publico.
 - [x] Carta con CTA hacia constructor.
 
+### 6. Categorias y evolucion de la carta
+
+Objetivo: organizar la carta actual y preparar su crecimiento hacia bebidas, pastas y otros productos sin forzarlos dentro de las reglas del constructor de pizzas.
+
+Decisiones:
+
+- Cada producto tendra una categoria principal; las etiquetas multiples quedan fuera del primer alcance.
+- Las categorias seran administrables, ordenables y activables desde Admin.
+- La carta publica mostrara solo categorias activas que contengan productos visibles.
+- Las pizzas conservaran tamanos, ingredientes y compatibilidad con el constructor.
+- Bebidas, pastas y otros tipos de producto no reutilizaran obligatoriamente tamanos ni reglas de pizza.
+
+#### Fase 1: categorias para las pizzas actuales
+
+- [x] Crear entidad `menu_categories` con nombre, slug, orden y estado activo.
+- [x] Agregar `menu_category_id` a las pizzas de carta y preparar migracion de datos existentes.
+- [x] Crear categorias iniciales: Clasicas, Especiales y Peruanas; asignar las pizzas existentes a Clasicas.
+- [ ] Permitir crear, editar, ordenar y activar/desactivar categorias desde Admin.
+- [x] Agregar selector de categoria al modal de crear/editar pizza.
+- [x] Agregar busqueda y filtro por categoria en la Carta administrativa.
+- [x] Mostrar filtros horizontales en la carta publica: Todas y categorias disponibles.
+- [x] Mantener `Todas` como opcion inicial y ocultar categorias vacias.
+- [ ] Validar responsive, navegacion por teclado y estados sin resultados.
+
+#### Fase 2: catalogo preparado para nuevos tipos de producto
+
+- [ ] Definir un modelo de producto con `product_type`: pizza, bebida, pasta u otro.
+- [ ] Mantener reglas y variantes de tamano especificas por tipo de producto.
+- [ ] Permitir productos con precio directo que no dependan del constructor.
+- [ ] Incorporar Bebidas cuando exista inventario, precios e imagenes definitivos.
+- [ ] Incorporar Pastas cuando se definan sus variantes y reglas operativas.
+- [ ] Revisar carrito, pedidos, cocina y repeticion para productos mixtos.
+
 ## Sprint Siguiente Recomendado: Pulido MVP y piloto real
 
 Objetivo: dejar la app lista para pruebas con pedidos reales supervisados.
@@ -481,7 +514,7 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
 - [ ] Aplicar el sistema a Home como piloto:
   - [x] Header y navegacion.
   - [x] Hero de `Crea tu pizza`.
-  - [x] Beneficios y carta rapida.
+  - [x] Carta rapida y retiro del bloque de beneficios por no aportar claridad al flujo.
   - [x] Bloques promocionales y footer.
   - [x] Validar en escritorio y celular antes de extenderlo.
   - Llevar Home a ancho completo y eliminar laterales grises.
@@ -503,6 +536,65 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - [x] Confirmacion y seguimiento de pedido: estilo visual y validacion responsive.
   - [x] Login y registro de clientes: nuevo estilo visual, formularios accesibles e implementacion responsive.
   - [ ] Validar visualmente login y registro en escritorio y celular.
+
+## Fase Ecosistema de negocios y afiliados
+
+Objetivo: evolucionar Cosa Nostra hacia una plataforma multi-negocio donde una pizzeria, restaurante u hotel pueda administrar su oferta y operar un programa de afiliados medible.
+
+### Negocios y administracion
+
+- [ ] Crear la entidad `Negocio` sin limitarla al rubro pizzeria.
+- [ ] Permitir tipos de negocio configurables, inicialmente:
+  - Pizzeria o restaurante.
+  - Hotel.
+- [ ] Asociar administradores, sucursales, carta, productos, pedidos, promociones y afiliados a un negocio.
+- [ ] Definir roles y permisos:
+  - Superadmin de la plataforma.
+  - Administrador de negocio.
+  - Afiliado.
+  - Cliente.
+- [ ] Permitir que un hotel pueda actuar como negocio vendedor, como afiliado de otro negocio o en ambos modos.
+- [ ] Crear panel del administrador de negocio para gestionar:
+  - Productos, precios y disponibilidad.
+  - Sucursales y zonas de entrega.
+  - Pedidos y promociones.
+  - Creadores y propuestas pendientes de validacion.
+  - Afiliados, ventas atribuidas y liquidaciones.
+
+### Creadores y mini cartas
+
+- [ ] Permitir que clientes soliciten convertirse en creadores.
+- [ ] Dar a cada creador una mini carta publica con slug, enlace y QR propios.
+- [ ] Permitir propuestas de pizzas, combos u ofertas sujetas a validacion del negocio.
+- [ ] Limitar el MVP a una pizza o combo aprobado por creador antes de habilitar cartas libres.
+- [ ] Atribuir al creador las ventas originadas desde su mini carta o enlaces compartidos.
+- [ ] Configurar comision por venta, usando 6% como referencia inicial.
+- [ ] Otorgar puntos Vincu adicionales por ventas confirmadas y metas de participacion.
+- [ ] Definir estados de propuestas: borrador, pendiente, aprobada, rechazada y desactivada.
+
+### Programa de afiliados para hoteles
+
+- [ ] Permitir que un negocio registre y apruebe hoteles como afiliados comerciales.
+- [ ] Generar enlaces, codigos y QR unicos por hotel y, opcionalmente, por ubicacion dentro del hotel.
+- [ ] Preparar una carta o promocion especial para huespedes.
+- [ ] Atribuir pedidos pagados y entregados al afiliado que origino la venta.
+- [ ] Configurar comisiones fijas o escalonadas segun volumen mensual.
+- [ ] Excluir pedidos cancelados, rechazados o reembolsados del calculo de comisiones.
+- [ ] Crear panel o reporte para consultar pedidos atribuidos, importe vendido, comision y estado de liquidacion.
+- [ ] Permitir beneficios combinados:
+  - Comision para el hotel.
+  - Descuento, producto o puntos Vincu para el huesped.
+- [ ] Registrar numero de habitacion solo como dato operativo del pedido y definir su politica de privacidad y retencion.
+
+### Motor comun de atribucion y comisiones
+
+- [ ] Implementar un flujo comun: enlace, codigo o QR -> pedido -> entrega confirmada -> comision.
+- [ ] Guardar en el pedido el negocio vendedor, afiliado o creador de origen, campania y codigo de atribucion.
+- [ ] Definir reglas frente a multiples referencias, autoconsumo, fraude, devoluciones y cambios manuales de estado.
+- [ ] Crear un libro mayor de comisiones con estados: pendiente, aprobada, liquidada y anulada.
+- [ ] Mantener trazabilidad de ajustes y liquidaciones realizadas por administradores.
+- [ ] Definir monto minimo, frecuencia y mecanismo de liquidacion.
+- [ ] Construir primero un MVP con hoteles y reutilizar el mismo motor para creadores.
 
 ## Fase Integraciones
 

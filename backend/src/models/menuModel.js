@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import { sequelize } from '../config/db.js';
 import { getObjectSignedUrl } from '../services/s3Service.js';
+import { MenuCategory } from './menuCategoryModel.js';
 
 export const MenuItem = sequelize.define(
   'MenuItem',
@@ -47,6 +48,12 @@ export const MenuItem = sequelize.define(
       allowNull: true,
       field: 'image_key',
     },
+    categoryId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'category_id',
+      references: { model: MenuCategory, key: 'id' },
+    },
   },
   {
     tableName: 'menu_items',
@@ -69,19 +76,27 @@ async function mapMenuItem(item) {
     isActive: plain.isActive,
     imageUrl: signedImageUrl || plain.imageUrl,
     imageKey: plain.imageKey,
+    categoryId: plain.categoryId,
+    category: plain.category
+      ? { id: plain.category.id, name: plain.category.name, slug: plain.category.slug, displayOrder: plain.category.displayOrder }
+      : null,
   };
 }
 
 export async function findMenuItems() {
   const menuItems = await MenuItem.findAll({
     where: { isActive: true },
-    order: [['id', 'ASC']],
+    include: [{ model: MenuCategory, as: 'category', where: { isActive: true }, required: true }],
+    order: [[{ model: MenuCategory, as: 'category' }, 'displayOrder', 'ASC'], ['id', 'ASC']],
   });
   return Promise.all(menuItems.map(mapMenuItem));
 }
 
 export async function findAdminMenuItems() {
-  const menuItems = await MenuItem.findAll({ order: [['id', 'ASC']] });
+  const menuItems = await MenuItem.findAll({
+    include: [{ model: MenuCategory, as: 'category', required: false }],
+    order: [[{ model: MenuCategory, as: 'category' }, 'displayOrder', 'ASC'], ['id', 'ASC']],
+  });
   return Promise.all(menuItems.map(mapMenuItem));
 }
 

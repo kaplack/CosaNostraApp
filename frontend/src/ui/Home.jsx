@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiArrowRight, FiHeart, FiShoppingCart, FiUsers } from 'react-icons/fi';
-import { GiWeightScale } from 'react-icons/gi';
+import { FiArrowRight, FiShoppingCart } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { getMenu } from '../services/apiRestaurant';
 import { formatCurrency } from '../utils/helpers';
@@ -23,24 +22,6 @@ function PizzaPreview() {
     </div>
   );
 }
-
-const benefits = [
-  {
-    icon: GiWeightScale,
-    title: 'Pesos reales',
-    copy: 'Ingredientes medidos como corresponden.',
-  },
-  {
-    icon: FiUsers,
-    title: 'Personal o familiar',
-    copy: 'Elige el tamaño perfecto para cada ocasión.',
-  },
-  {
-    icon: FiHeart,
-    title: 'Guarda favoritas',
-    copy: 'Tus pizzas favoritas siempre a mano.',
-  },
-];
 
 function Home() {
   const [popularPizzas, setPopularPizzas] = useState([]);
@@ -112,34 +93,7 @@ function Home() {
         <div className="absolute -bottom-1 left-0 h-12 w-full bg-[#f9bd16] [clip-path:polygon(0_72%,7%_42%,13%_72%,22%_22%,32%_70%,41%_34%,49%_76%,61%_24%,72%_70%,84%_36%,93%_68%,100%_30%,100%_100%,0_100%)]" />
       </section>
 
-      <section className="relative border-b-[5px] border-stone-950 bg-[#f9bd16] px-5 pb-16 pt-10 md:px-10">
-        <div className="mx-auto max-w-[1320px]">
-          <div className="mb-9 flex items-center justify-center">
-            <h2 className="cn-display rotate-[-2deg] border-[4px] border-stone-950 bg-stone-950 px-6 py-2 text-4xl uppercase italic text-white shadow-[6px_6px_0_#d7261e] sm:text-5xl">
-              Beneficios
-            </h2>
-          </div>
-          <div className="grid gap-8 sm:grid-cols-3">
-            {benefits.map(({ icon: Icon, title, copy }, index) => (
-              <article
-                key={title}
-                className={`relative flex flex-col items-center px-5 py-3 text-center ${index === 1 ? 'sm:translate-y-4' : ''}`}
-              >
-                <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[4px] border-stone-950 bg-[#fff8e8] text-4xl shadow-[5px_5px_0_#111312]">
-                  <Icon />
-                </span>
-                <h3 className="cn-display mt-5 text-2xl uppercase">{title}</h3>
-                <p className="mx-auto mt-1 max-w-56 text-sm font-semibold leading-5 text-stone-800">
-                  {copy}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-        <div className="absolute -bottom-10 left-0 z-10 h-14 w-full bg-[#d7261e] [clip-path:polygon(0_24%,8%_62%,16%_18%,27%_68%,39%_20%,50%_76%,62%_24%,74%_70%,86%_18%,100%_60%,100%_100%,0_100%)]" />
-      </section>
-
-      <section className="relative bg-[#d7261e] px-5 pb-20 pt-20 md:px-10 lg:px-14">
+      <section className="relative bg-[#d7261e] px-5 pb-20 pt-16 md:px-10 lg:px-14">
         <div className="cn-halftone-blue absolute bottom-0 right-0 h-56 w-56 opacity-60" />
         <div className="relative mx-auto max-w-[1320px]">
           <div className="mb-9 flex flex-wrap items-end justify-between gap-4">

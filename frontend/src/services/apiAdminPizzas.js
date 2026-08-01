@@ -30,6 +30,14 @@ export async function getAdminPizzas() {
   return data;
 }
 
+export async function getAdminMenuCategories() {
+  const res = await fetch(`${API_URL}/admin/pizzas/categories`, {
+    headers: authHeaders(),
+  });
+  const { data } = await getJson(res, 'No pudimos cargar las categorías');
+  return data;
+}
+
 export async function createAdminPizza(pizza) {
   const res = await fetch(`${API_URL}/admin/pizzas`, {
     method: 'POST',
