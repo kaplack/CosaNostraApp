@@ -5,7 +5,7 @@ import {
   findMenuItemInstance,
   updateMenuItem,
 } from '../models/menuModel.js';
-import { findMenuCategories, MenuCategory } from '../models/menuCategoryModel.js';
+import { MenuCategory } from '../models/menuCategoryModel.js';
 import { deleteObject, uploadPizzaImage } from '../services/s3Service.js';
 
 function badRequest(message) {
@@ -64,19 +64,29 @@ function normalizePizzaPayload(body, { partial = false } = {}) {
     payload.categoryId = categoryId;
   }
 
+  for (const field of ['presentation']) {
+    if (!partial || body[field] !== undefined) {
+      const value = body[field]?.trim() || null;
+      if (value && value.length > 80) throw badRequest('La presentación es demasiado larga');
+      payload[field] = value;
+    }
+  }
+
   return payload;
 }
 
 async function validateCategory(categoryId) {
   const category = await MenuCategory.findOne({ where: { id: categoryId, isActive: true } });
   if (!category) throw badRequest('La categoría seleccionada no está disponible');
+  return category;
 }
 
-export async function listAdminMenuCategories(req, res, next) {
-  try {
-    res.json({ status: 'success', data: await findMenuCategories({ activeOnly: false }) });
-  } catch (err) {
-    next(err);
+function applyCategoryRules(payload, category) {
+  if (category.productType === 'beverage') {
+    if (!payload.presentation) throw badRequest('La presentación es requerida para una bebida');
+    payload.ingredients = [];
+  } else {
+    payload.presentation = null;
   }
 }
 
@@ -92,7 +102,8 @@ export async function listAdminPizzas(req, res, next) {
 export async function createAdminPizza(req, res, next) {
   try {
     const payload = normalizePizzaPayload(req.body);
-    await validateCategory(payload.categoryId);
+    const category = await validateCategory(payload.categoryId);
+    applyCategoryRules(payload, category);
     const pizza = await createMenuItem(payload);
     res.status(201).json({ status: 'success', data: pizza });
   } catch (err) {
@@ -103,7 +114,11 @@ export async function createAdminPizza(req, res, next) {
 export async function updateAdminPizza(req, res, next) {
   try {
     const payload = normalizePizzaPayload(req.body, { partial: true });
-    if (payload.categoryId !== undefined) await validateCategory(payload.categoryId);
+    const currentPizza = await findMenuItemInstance(req.params.id);
+    if (!currentPizza) throw notFound(`Producto ${req.params.id} no encontrado`);
+    const category = await validateCategory(payload.categoryId ?? currentPizza.categoryId);
+    if (category.productType === 'beverage' && payload.presentation === undefined) payload.presentation = currentPizza.presentation;
+    applyCategoryRules(payload, category);
     const pizza = await updateMenuItem(
       req.params.id,
       payload

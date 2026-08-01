@@ -2,9 +2,9 @@ import { DataTypes } from 'sequelize';
 import { sequelize } from '../config/db.js';
 
 export const DEFAULT_MENU_CATEGORIES = [
-  { name: 'Clásicas', slug: 'clasicas', displayOrder: 1 },
-  { name: 'Peruanas', slug: 'peruanas', displayOrder: 2 },
-  { name: 'Especiales', slug: 'especiales', displayOrder: 3 },
+  { name: 'Clásicas', slug: 'clasicas', displayOrder: 1, productType: 'pizza' },
+  { name: 'Peruanas', slug: 'peruanas', displayOrder: 2, productType: 'pizza' },
+  { name: 'Especiales', slug: 'especiales', displayOrder: 3, productType: 'pizza' },
 ];
 
 export const MenuCategory = sequelize.define('MenuCategory', {
@@ -13,11 +13,12 @@ export const MenuCategory = sequelize.define('MenuCategory', {
   slug: { type: DataTypes.TEXT, allowNull: false, unique: true },
   displayOrder: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'display_order' },
   isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_active' },
+  productType: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'pizza', field: 'product_type' },
 }, { tableName: 'menu_categories', underscored: true });
 
 export function mapMenuCategory(category) {
   const plain = category.get({ plain: true });
-  return { id: plain.id, name: plain.name, slug: plain.slug, displayOrder: plain.displayOrder, isActive: plain.isActive };
+  return { id: plain.id, name: plain.name, slug: plain.slug, displayOrder: plain.displayOrder, isActive: plain.isActive, productType: plain.productType };
 }
 
 export async function findMenuCategories({ activeOnly = true } = {}) {

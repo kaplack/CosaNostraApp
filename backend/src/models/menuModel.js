@@ -54,6 +54,7 @@ export const MenuItem = sequelize.define(
       field: 'category_id',
       references: { model: MenuCategory, key: 'id' },
     },
+    presentation: { type: DataTypes.TEXT, allowNull: true },
   },
   {
     tableName: 'menu_items',
@@ -77,8 +78,9 @@ async function mapMenuItem(item) {
     imageUrl: signedImageUrl || plain.imageUrl,
     imageKey: plain.imageKey,
     categoryId: plain.categoryId,
+    presentation: plain.presentation,
     category: plain.category
-      ? { id: plain.category.id, name: plain.category.name, slug: plain.category.slug, displayOrder: plain.category.displayOrder }
+      ? { id: plain.category.id, name: plain.category.name, slug: plain.category.slug, displayOrder: plain.category.displayOrder, productType: plain.category.productType }
       : null,
   };
 }

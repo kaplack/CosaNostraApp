@@ -38,6 +38,24 @@ export async function getAdminMenuCategories() {
   return data;
 }
 
+export async function createAdminMenuCategory(category) {
+  const res = await fetch(`${API_URL}/admin/pizzas/categories`, { method: 'POST', body: JSON.stringify(category), headers: authHeaders() });
+  const { data } = await getJson(res, 'No pudimos crear la categoría');
+  return data;
+}
+
+export async function updateAdminMenuCategory(id, category) {
+  const res = await fetch(`${API_URL}/admin/pizzas/categories/${id}`, { method: 'PATCH', body: JSON.stringify(category), headers: authHeaders() });
+  const { data } = await getJson(res, 'No pudimos actualizar la categoría');
+  return data;
+}
+
+export async function archiveAdminMenuCategory(id) {
+  const res = await fetch(`${API_URL}/admin/pizzas/categories/${id}`, { method: 'DELETE', headers: authHeaders() });
+  const { data } = await getJson(res, 'No pudimos ocultar la categoría');
+  return data;
+}
+
 export async function createAdminPizza(pizza) {
   const res = await fetch(`${API_URL}/admin/pizzas`, {
     method: 'POST',

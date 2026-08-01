@@ -24,6 +24,7 @@ import AdminLayout, {
 import AdminPizzas, {
   loader as adminPizzasLoader,
 } from './features/admin/AdminPizzas';
+import AdminMenuCategories, { loader as adminMenuCategoriesLoader } from './features/admin/AdminMenuCategories';
 import AdminOrders, {
   loader as adminOrdersLoader,
 } from './features/admin/AdminOrders';
@@ -161,6 +162,11 @@ const router = createBrowserRouter([
         path: 'pizzas',
         element: <AdminPizzas />,
         loader: adminPizzasLoader,
+      },
+      {
+        path: 'categories',
+        element: <AdminMenuCategories />,
+        loader: adminMenuCategoriesLoader,
       },
       {
         path: 'orders',

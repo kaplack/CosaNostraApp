@@ -168,7 +168,7 @@ function Menu() {
         </div>
       </section>
 
-      {sizes.length > 0 && (
+      {sizes.length > 0 && currentCategory?.productType === 'pizza' && (
         <section className="border-b-[5px] border-stone-950 bg-[#f9bd16] px-5 py-3 md:px-10 lg:px-16">
           <div className="mx-auto max-w-[1320px]">
             <div className="flex items-center justify-between gap-3">

@@ -30,6 +30,7 @@ const emptyForm = {
   soldOut: false,
   isActive: true,
   categoryId: '',
+  presentation: '',
 };
 
 function pizzaToForm(pizza) {
@@ -41,6 +42,7 @@ function pizzaToForm(pizza) {
     soldOut: pizza.soldOut,
     isActive: pizza.isActive,
     categoryId: String(pizza.categoryId || ''),
+    presentation: pizza.presentation || '',
   };
 }
 
@@ -125,6 +127,8 @@ function AdminPizzas() {
     () => pizzas.filter((pizza) => pizza.isActive).length,
     [pizzas],
   );
+  const selectedCategory = categories.find((category) => String(category.id) === form.categoryId);
+  const isBeverage = selectedCategory?.productType === 'beverage';
 
   const visiblePizzas = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
@@ -228,7 +232,8 @@ function AdminPizzas() {
     const payload = {
       ...form,
       unitPrice: Number(form.unitPrice),
-      ingredients: form.ingredients,
+      ingredients: isBeverage ? '' : form.ingredients,
+      presentation: isBeverage ? form.presentation : '',
     };
 
     try {
@@ -286,7 +291,7 @@ function AdminPizzas() {
             <FiShare2 aria-hidden="true" /> Compartir carta
           </button>
           <button type="button" onClick={startCreate} className="inline-flex items-center gap-2 rounded-full bg-yellow-400 px-4 py-3 text-sm font-bold text-stone-950 hover:bg-yellow-300">
-            <FiPlus aria-hidden="true" /> Nueva pizza
+            <FiPlus aria-hidden="true" /> Nuevo producto
           </button>
         </div>
       </div>
@@ -337,7 +342,7 @@ function AdminPizzas() {
                     <div className="mt-2"><PizzaStatus pizza={pizza} /></div>
                   </div>
                 </div>
-                <p className="my-3 line-clamp-2 text-sm text-stone-500">{pizza.ingredients.join(', ') || 'Sin ingredientes registrados'}</p>
+                <p className="my-3 line-clamp-2 text-sm text-stone-500">{pizza.category?.productType === 'beverage' ? pizza.presentation : pizza.ingredients.join(', ') || 'Sin ingredientes registrados'}</p>
                 <PizzaActions pizza={pizza} mobile onEdit={() => startEdit(pizza)} onToggleActive={() => toggleActive(pizza)} onToggleSoldOut={() => toggleSoldOut(pizza)} />
               </article>
             ))}
@@ -345,14 +350,14 @@ function AdminPizzas() {
 
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] border-collapse text-sm">
-              <thead><tr className="border-b text-left"><th className="py-3 pr-4">Producto</th><th className="py-3 pr-4">Precio</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Ingredientes</th><th className="py-3 text-right">Acciones</th></tr></thead>
+              <thead><tr className="border-b text-left"><th className="py-3 pr-4">Producto</th><th className="py-3 pr-4">Precio</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Detalle</th><th className="py-3 text-right">Acciones</th></tr></thead>
               <tbody>
                 {visiblePizzas.map((pizza) => (
                   <tr key={pizza.id} className="border-b align-middle hover:bg-stone-50">
                     <td className="py-3 pr-4"><div className="flex items-center gap-3">{pizza.imageUrl ? <img src={pizza.imageUrl} alt={pizza.name} className="h-16 w-16 rounded-md object-cover" /> : <div className="grid h-16 w-16 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin foto</div>}<div><p className="font-semibold">{pizza.name}</p><p className="text-xs text-stone-400">{pizza.category?.name || 'Sin categoría'} · #{pizza.id}</p></div></div></td>
                     <td className="py-3 pr-4 font-semibold">{formatCurrency(pizza.unitPrice)}</td>
                     <td className="py-3 pr-4"><PizzaStatus pizza={pizza} /></td>
-                    <td className="max-w-sm py-3 pr-4 text-stone-600">{pizza.ingredients.join(', ') || 'Sin ingredientes'}</td>
+                    <td className="max-w-sm py-3 pr-4 text-stone-600">{pizza.category?.productType === 'beverage' ? pizza.presentation || 'Sin presentación' : pizza.ingredients.join(', ') || 'Sin ingredientes'}</td>
                     <td className="py-3"><PizzaActions pizza={pizza} onEdit={() => startEdit(pizza)} onToggleActive={() => toggleActive(pizza)} onToggleSoldOut={() => toggleSoldOut(pizza)} /></td>
                   </tr>
                 ))}
@@ -366,7 +371,7 @@ function AdminPizzas() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pizza-modal-title" onClick={resetForm}>
           <form onSubmit={handleSubmit} onClick={(event) => event.stopPropagation()} className="max-h-[95vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:max-w-2xl sm:rounded-xl sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
-              <div><h2 id="pizza-modal-title" className="text-xl font-semibold">{editingPizza ? `Editar ${editingPizza.name}` : 'Nueva pizza'}</h2><p className="text-sm text-stone-500">Configura cómo aparecerá en la carta pública.</p></div>
+              <div><h2 id="pizza-modal-title" className="text-xl font-semibold">{editingPizza ? `Editar ${editingPizza.name}` : 'Nuevo producto'}</h2><p className="text-sm text-stone-500">Configura cómo aparecerá en la carta pública.</p></div>
               <button type="button" onClick={resetForm} aria-label="Cerrar formulario" className="grid h-10 w-10 place-items-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-100"><FiX /></button>
             </div>
 
@@ -375,7 +380,9 @@ function AdminPizzas() {
               <label className="space-y-1"><span className="text-sm font-medium">Precio</span><input name="unitPrice" type="number" min="0" step="0.01" value={form.unitPrice} onChange={handleChange} required className="input w-full" /></label>
             </div>
             <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Categoría</span><select name="categoryId" value={form.categoryId} onChange={handleChange} required className="input w-full bg-white"><option value="">Selecciona una categoría</option>{categories.filter((category) => category.isActive).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-            <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Ingredientes</span><input name="ingredients" value={form.ingredients} onChange={handleChange} placeholder="tomate, mozzarella, albahaca" className="input w-full" /></label>
+            {isBeverage ? (
+              <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Presentación</span><input name="presentation" value={form.presentation} onChange={handleChange} placeholder="600 ml" required className="input w-full" /></label>
+            ) : <label className="mt-4 block space-y-1"><span className="text-sm font-medium">Ingredientes</span><input name="ingredients" value={form.ingredients} onChange={handleChange} placeholder="tomate, mozzarella, albahaca" className="input w-full" /></label>}
 
             <div className="mt-4 grid gap-4 sm:grid-cols-[120px_1fr]">
               <div>{imagePreviewUrl ? <img src={imagePreviewUrl} alt="Vista previa" className="h-28 w-full rounded-md object-cover" /> : <div className="grid h-28 place-items-center rounded-md bg-stone-100 text-xs text-stone-400">Sin imagen</div>}</div>
@@ -400,7 +407,7 @@ function AdminPizzas() {
             {error && <p className="mt-4 rounded-md bg-red-100 p-3 text-sm text-red-700">{error}</p>}
             <div className="mt-6 flex justify-end gap-3 border-t border-stone-200 pt-4">
               <button type="button" onClick={resetForm} className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold">Cancelar</button>
-              <button disabled={status === 'saving'} className="rounded-full bg-yellow-400 px-5 py-2 text-sm font-bold text-stone-950 disabled:opacity-50">{status === 'saving' ? 'Guardando...' : editingPizza ? 'Guardar cambios' : 'Crear pizza'}</button>
+              <button disabled={status === 'saving'} className="rounded-full bg-yellow-400 px-5 py-2 text-sm font-bold text-stone-950 disabled:opacity-50">{status === 'saving' ? 'Guardando...' : editingPizza ? 'Guardar cambios' : 'Crear producto'}</button>
             </div>
           </form>
         </div>
