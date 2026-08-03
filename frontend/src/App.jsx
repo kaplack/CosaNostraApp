@@ -57,6 +57,7 @@ import PublicPizza, { loader as publicPizzaLoader } from './features/community/P
 import CreatorProfile, { loader as creatorProfileLoader } from './features/community/CreatorProfile';
 import Community, { loader as communityLoader } from './features/community/Community';
 import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
+import CustomerVincu, { loader as customerVincuLoader } from './features/customer/CustomerVincu';
 
 const router = createBrowserRouter([
   {
@@ -136,6 +137,12 @@ const router = createBrowserRouter([
         path: '/account/profile',
         element: <CustomerProfile />,
         loader: customerProfileLoader,
+        errorElement: <Error />,
+      },
+      {
+        path: '/account/vincu',
+        element: <CustomerVincu />,
+        loader: customerVincuLoader,
         errorElement: <Error />,
       },
       //{path: '/cart', element: <Cart />},

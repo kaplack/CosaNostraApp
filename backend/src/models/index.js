@@ -8,9 +8,15 @@ import { PizzaSize } from './pizzaSizeModel.js';
 import { SavedCustomPizza } from './savedCustomPizzaModel.js';
 import { User } from './userModel.js';
 import { PizzaComment, PizzaLike } from './communitySocialModel.js';
+import { CustomerVincuLink, VincuLinkAttempt } from './vincuModel.js';
 
 MenuCategory.hasMany(MenuItem, { foreignKey: 'categoryId', as: 'menuItems' });
 MenuItem.belongsTo(MenuCategory, { foreignKey: 'categoryId', as: 'category' });
+
+User.hasOne(CustomerVincuLink, { foreignKey: 'customerId', as: 'vincuLink' });
+CustomerVincuLink.belongsTo(User, { foreignKey: 'customerId', as: 'customer' });
+User.hasMany(VincuLinkAttempt, { foreignKey: 'customerId', as: 'vincuLinkAttempts' });
+VincuLinkAttempt.belongsTo(User, { foreignKey: 'customerId', as: 'customer' });
 
 export {
   CustomerAddress,
@@ -25,4 +31,6 @@ export {
   User,
   PizzaComment,
   PizzaLike,
+  CustomerVincuLink,
+  VincuLinkAttempt,
 };

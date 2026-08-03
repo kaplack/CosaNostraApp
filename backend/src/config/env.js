@@ -21,6 +21,16 @@ export const env = {
   awsS3PaymentQrPrefix: process.env.AWS_S3_PAYMENT_QR_PREFIX || 'payment_qr',
   awsS3CommunityPrefix: process.env.AWS_S3_COMMUNITY_PREFIX || 'community_photos',
   signedUrlExpiresIn: Number(process.env.SIGNED_URL_EXPIRES_IN || 3600),
+  vincuApiUrl: process.env.VINCU_API_URL?.replace(/\/+$/, '') || '',
+  vincuClientId: process.env.VINCU_CLIENT_ID || '',
+  vincuClientSecret: process.env.VINCU_CLIENT_SECRET || '',
+  vincuKeyId: process.env.VINCU_KEY_ID || '',
+  vincuPrivateKeyBase64: process.env.VINCU_PRIVATE_KEY_BASE64 || '',
+  vincuCallbackUrl: process.env.VINCU_CALLBACK_URL || '',
+  vincuFrontendReturnUrl: process.env.VINCU_FRONTEND_RETURN_URL || '',
+  vincuScopes: (process.env.VINCU_SCOPES || 'balance:read transactions:read')
+    .split(/\s+/)
+    .filter(Boolean),
 };
 
 if (!env.databaseUrl) {

@@ -537,105 +537,180 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - [x] Login y registro de clientes: nuevo estilo visual, formularios accesibles e implementacion responsive.
   - [ ] Validar visualmente login y registro en escritorio y celular.
 
-## Fase Ecosistema de negocios y afiliados
+## Fase Cartas de creadores y ventas
 
-Objetivo: evolucionar Cosa Nostra hacia una plataforma multi-negocio donde una pizzeria, restaurante u hotel pueda administrar su oferta y operar un programa de afiliados medible.
+Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta propia, reciban una comision economica y puntos Vincu por ventas validas, sin convertir toda publicacion de comunidad en un producto a la venta.
 
-### Negocios y administracion
+### Perfil social y carta comercial
 
-- [ ] Crear la entidad `Negocio` sin limitarla al rubro pizzeria.
-- [ ] Permitir tipos de negocio configurables, inicialmente:
-  - Pizzeria o restaurante.
-  - Hotel.
-- [ ] Asociar administradores, sucursales, carta, productos, pedidos, promociones y afiliados a un negocio.
-- [ ] Definir roles y permisos:
-  - Superadmin de la plataforma.
-  - Administrador de negocio.
-  - Afiliado.
-  - Cliente.
-- [ ] Permitir que un hotel pueda actuar como negocio vendedor, como afiliado de otro negocio o en ambos modos.
-- [ ] Crear panel del administrador de negocio para gestionar:
-  - Productos, precios y disponibilidad.
-  - Sucursales y zonas de entrega.
-  - Pedidos y promociones.
-  - Creadores y propuestas pendientes de validacion.
-  - Afiliados, ventas atribuidas y liquidaciones.
+- [ ] Mantener `/creadores/:slug` como perfil social con publicaciones, fotos, likes, comentarios y contenido de comunidad.
+- [ ] Crear `/cartas/:slug` como vista comercial del creador, reutilizando sus pizzas guardadas y aprobadas sin duplicar productos ni recetas.
+- [ ] Disenar la carta para compra rapida:
+  - Tarjetas o filas compactas con foto, nombre, ingredientes, tamano, precio y disponibilidad.
+  - Boton visible para agregar al carrito.
+  - Varias pizzas visibles sin el formato de post social de gran altura.
+- [ ] Agregar enlaces cruzados:
+  - `Ver su carta` desde el perfil social.
+  - `Ver perfil y publicaciones` desde la carta.
+- [ ] Agregar acciones para el propietario en su cuenta:
+  - `Ver mi perfil`.
+  - `Ver mi carta`.
+  - `Compartir mi carta`.
+- [ ] Permitir compartir la carta mediante menu nativo, WhatsApp, Facebook y copia de enlace.
+- [ ] Evaluar descarga de QR de la carta en una fase posterior.
 
-### Creadores y mini cartas
+### Publicacion social y disponibilidad comercial
 
-- [ ] Permitir que clientes soliciten convertirse en creadores.
-- [ ] Dar a cada creador una mini carta publica con slug, enlace y QR propios.
-- [ ] Permitir propuestas de pizzas, combos u ofertas sujetas a validacion del negocio.
-- [ ] Limitar el MVP a una pizza o combo aprobado por creador antes de habilitar cartas libres.
-- [ ] Atribuir al creador las ventas originadas desde su mini carta o enlaces compartidos.
-- [ ] Configurar comision por venta, usando 6% como referencia inicial.
-- [ ] Otorgar puntos Vincu adicionales por ventas confirmadas y metas de participacion.
-- [ ] Definir estados de propuestas: borrador, pendiente, aprobada, rechazada y desactivada.
+- [ ] Separar las decisiones `Publicar en comunidad` y `Agregar a mi carta`.
+- [ ] Mantener estados sociales independientes: privada, publicada, moderada o retirada.
+- [ ] Crear estados comerciales independientes: fuera de carta, pendiente, disponible, pausada o rechazada.
+- [ ] Permitir que una pizza este:
+  - Solo guardada en privado.
+  - Publicada unicamente en comunidad.
+  - Disponible unicamente en la carta.
+  - Publicada en comunidad y disponible en la carta.
+- [ ] Mostrar en la carta solamente pizzas aprobadas, disponibles y que puedan ser preparadas por Cosa Nostra.
+- [ ] Mostrar el CTA `Activa tu carta` cuando un cliente no verificado intente agregar una pizza a su carta.
 
-### Programa de afiliados para hoteles
+### Activacion como creador vendedor
 
-- [ ] Permitir que un negocio registre y apruebe hoteles como afiliados comerciales.
-- [ ] Generar enlaces, codigos y QR unicos por hotel y, opcionalmente, por ubicacion dentro del hotel.
-- [ ] Preparar una carta o promocion especial para huespedes.
-- [ ] Atribuir pedidos pagados y entregados al afiliado que origino la venta.
-- [ ] Configurar comisiones fijas o escalonadas segun volumen mensual.
-- [ ] Excluir pedidos cancelados, rechazados o reembolsados del calculo de comisiones.
-- [ ] Crear panel o reporte para consultar pedidos atribuidos, importe vendido, comision y estado de liquidacion.
-- [ ] Permitir beneficios combinados:
-  - Comision para el hotel.
-  - Descuento, producto o puntos Vincu para el huesped.
-- [ ] Registrar numero de habitacion solo como dato operativo del pedido y definir su politica de privacidad y retencion.
+- [ ] Permitir que un cliente solicite activar su carta y convertirse en creador vendedor.
+- [ ] Aceptar perfiles de tipo persona o negocio; un hotel, empresa u organizacion usa el mismo modelo sin un sistema exclusivo.
+- [ ] Solicitar y almacenar de forma privada los datos de verificacion necesarios:
+  - Tipo y numero de documento: DNI, CE o RUC segun corresponda.
+  - Nombres y apellidos o razon social.
+  - Fecha de nacimiento y validacion de mayoria de edad para personas.
+  - Nombre y documento del representante cuando sea un negocio.
+  - Telefono y correo verificados.
+  - Departamento, provincia y distrito.
+  - Medio de pago de comisiones y titular.
+  - Cuenta o identificador Vincu asociado.
+- [ ] No exponer DNI, RUC, telefono, correo, ubicacion ni medio de pago en el perfil social o la carta publica.
+- [ ] Solicitar aceptacion de terminos del programa, tratamiento de datos, reglas de comision, uso de contenido y politica antifraude.
+- [ ] Evitar solicitar foto del documento o selfie en el MVP salvo que la validacion legal u operativa lo requiera.
+- [ ] Definir estados de activacion: no solicitado, incompleto, pendiente, aprobado, activo, rechazado, suspendido, desactivado y bloqueado.
+- [ ] Permitir que las pizzas sigan en comunidad mientras la activacion esta pendiente, sin generar comision ni puntos antes de la fecha de aprobacion.
+- [ ] Validar con asesoria contable y legal en Peru la documentacion y obligaciones aplicables a las comisiones monetarias.
 
-### Motor comun de atribucion y comisiones
+### Comisiones y puntos Vincu
 
-- [ ] Implementar un flujo comun: enlace, codigo o QR -> pedido -> entrega confirmada -> comision.
-- [ ] Guardar en el pedido el negocio vendedor, afiliado o creador de origen, campania y codigo de atribucion.
-- [ ] Definir reglas frente a multiples referencias, autoconsumo, fraude, devoluciones y cambios manuales de estado.
-- [ ] Crear un libro mayor de comisiones con estados: pendiente, aprobada, liquidada y anulada.
-- [ ] Mantener trazabilidad de ajustes y liquidaciones realizadas por administradores.
-- [ ] Definir monto minimo, frecuencia y mecanismo de liquidacion.
-- [ ] Construir primero un MVP con hoteles y reutilizar el mismo motor para creadores.
+- [ ] Entregar al creador dos incentivos separados por cada venta valida:
+  - Comision economica.
+  - Puntos Vincu.
+- [ ] Hacer configurable el porcentaje de comision por creador, campania o nivel; usar 6% solo como referencia inicial.
+- [ ] Calcular la comision exclusivamente sobre el importe pagado de las pizzas elegibles del creador despues de descuentos.
+- [ ] Excluir de la base de comision:
+  - Gaseosas y otras bebidas.
+  - Delivery, propinas y recargos.
+  - Productos o pizzas de otros creadores.
+  - Importes cancelados, rechazados, reembolsados o devueltos.
+- [ ] Si un pedido incluye pizzas de distintos creadores, calcular por separado la comision de los productos elegibles de cada uno.
+- [ ] No generar comision por compras propias ni por clicks, visitas o carritos abandonados.
+- [ ] Permitir comision sobre un combo propio solo si fue aprobado y existe una base elegible definida por administracion.
+- [ ] Usar bebidas como venta complementaria en carrito o checkout sin incluirlas en la comision del creador.
+- [ ] Definir reglas de puntos Vincu, equivalencias, topes y momento de acreditacion independientemente de la comision monetaria.
+
+### Ciclo, atribucion y liquidacion
+
+- [ ] Guardar en cada item elegible del pedido la pizza, el creador original, la carta de origen, el importe elegible y la regla de comision aplicada.
+- [ ] Definir el ciclo de comision:
+  - Pedido creado: pendiente.
+  - Pedido pagado y entregado: aprobada.
+  - Pago al creador realizado: liquidada.
+  - Pedido cancelado, reembolsado o fraudulento: anulada.
+- [ ] Crear un libro mayor de comisiones con trazabilidad de calculos, ajustes, anulaciones y liquidaciones.
+- [ ] Definir monto minimo, frecuencia y mecanismo de liquidacion; evaluar liquidacion mensual y arrastre de saldos como opcion inicial.
+- [ ] Crear panel del creador con pizzas vendidas, ventas validas, comision pendiente, disponible y pagada, puntos Vincu e historial por pedido sin datos privados del comprador.
+- [ ] Crear panel administrativo para revisar solicitudes, activar o suspender cartas, configurar porcentajes, validar comisiones y registrar liquidaciones.
+- [ ] Medir visitas, cartas compartidas, pedidos iniciados y compras atribuidas para validar el modelo.
+- [ ] Posponer el programa de afiliados puro, donde alguien gana por compartir productos que no creo, hasta validar primero las cartas de creadores vendedores.
 
 ## Fase Integraciones
 
-### Cuenta compartida con Vincu
+### Vinculacion de cuentas con Vincu
 
-- [ ] Evaluar si Cosa Nostra y Vincu deben compartir identidad de usuarios.
-- [ ] Definir estrategia:
-  - Base de usuarios compartida.
-  - Servicio de autenticacion central.
-  - Sincronizacion por API entre apps.
-- [ ] Mantener compatibilidad con pedidos sin registro en Cosa Nostra.
-- [ ] Definir identificador principal:
-  - Email.
-  - Telefono.
-  - Ambos.
-- [ ] Resolver duplicados entre usuarios existentes de ambas apps.
-- [ ] Definir roles y permisos separados por producto:
+- [ ] Mantener separadas las bases de datos, credenciales y sesiones de Cosa Nostra y Vincu.
+- [ ] Integrar ambas aplicaciones mediante una API segura; no compartir acceso directo a sus bases de datos.
+- [ ] Guardar en el cliente de Cosa Nostra el `vincuUserId` y la fecha de vinculacion.
+- [ ] Usar telefono o correo verificado para localizar una posible cuenta Vincu, pero usar `vincuUserId` como identificador tecnico de la integracion.
+- [ ] No usar DNI como identificador tecnico entre aplicaciones ni transmitirlo salvo necesidad legal explicita.
+- [ ] Cuando un cliente de Cosa Nostra ya exista en Vincu:
+  - Informar que se encontro una cuenta compatible.
+  - Confirmar que le pertenece mediante OTP enviado al telefono o correo registrado.
+  - Solicitar consentimiento antes de vincularla.
+- [ ] Cuando el cliente no exista en Vincu:
+  - Ofrecer crear una cuenta Vincu sin bloquear el registro o la compra en Cosa Nostra.
+  - Crear la cuenta solo con consentimiento expreso.
+  - Guardar el `vincuUserId` devuelto por Vincu.
+- [ ] Permitir vincular y desvincular Vincu posteriormente desde la cuenta de Cosa Nostra, aplicando controles de seguridad y reglas para saldos o canjes pendientes.
+- [ ] Resolver coincidencias ambiguas, cuentas duplicadas y cambios de telefono o correo mediante un flujo de soporte o revision.
+- [ ] Mantener compatibilidad con pedidos de invitados y clientes que decidan no usar Vincu.
+- [ ] Mantener roles y permisos separados por producto:
   - Cliente Cosa Nostra.
   - Admin Cosa Nostra.
   - Usuario Vincu.
-- [ ] Evaluar login social o SSO en una fase posterior.
+- [ ] Evaluar autenticacion compartida o SSO solo en una fase posterior.
 
-### Puntos Vincu por pizzas compartidas
+### Experiencia Vincu dentro de Cosa Nostra
 
-- [ ] Generar evento cuando un usuario comparte una pizza publica.
-- [ ] Generar evento cuando otra persona ordena una pizza compartida.
-- [ ] Otorgar puntos Vincu al creador original cuando su pizza compartida sea ordenada.
-- [ ] Definir momento valido para otorgar puntos:
-  - Al aceptar el pedido.
-  - Al entregar el pedido.
-- [ ] Evitar puntos por clicks o carritos abandonados.
-- [ ] Registrar relacion:
-  - Pizza compartida.
-  - Creador original.
-  - Pedido generado.
-  - Comprador logueado o invitado.
-- [ ] Evaluar si el comprador tambien recibe puntos por probar una pizza compartida.
-- [ ] Decidir experiencia de Vincu dentro de Cosa Nostra:
-  - Embebido de Vincu.
-  - UI propia consultando datos de Vincu.
-  - Redireccion a Vincu.
+- [ ] Crear una seccion `Mi Vincu` dentro de la cuenta del cliente.
+- [ ] Mostrar mediante la API de Vincu:
+  - Saldo actual como dato oficial de Vincu.
+  - Puntos pendientes cuando corresponda.
+  - Historial de movimientos.
+  - Puntos ganados por compras.
+  - Puntos ganados por ventas de pizzas propias.
+  - Vencimiento de puntos, si aplica.
+- [ ] No mantener en Cosa Nostra una copia del saldo como fuente de verdad; permitir solamente cache temporal para mejorar la experiencia.
+- [ ] Mostrar el catalogo de recompensas disponibles en Vincu dentro de Cosa Nostra.
+- [ ] Permitir iniciar y completar canjes sin obligar al cliente a salir de Cosa Nostra.
+- [ ] Definir el flujo de canje:
+  - Reservar puntos antes de aplicar la recompensa al carrito.
+  - Confirmar el canje al confirmar el pedido.
+  - Liberar la reserva si el carrito se abandona o el pedido no se confirma.
+  - Reintegrar o revertir puntos tras una cancelacion cuando la politica lo permita.
+- [ ] Mantener Vincu como responsable del saldo, movimientos, recompensas, reservas y confirmacion de canjes.
+- [ ] Mantener Cosa Nostra como responsable del carrito, pedido y aplicacion del beneficio comercial.
+
+### API y movimientos de puntos
+
+- [ ] Incorporar en Vincu operaciones autenticadas para:
+  - Buscar una cuenta e iniciar su vinculacion.
+  - Confirmar la vinculacion mediante OTP.
+  - Crear una cuenta con consentimiento.
+  - Consultar saldo y movimientos.
+  - Consultar recompensas.
+  - Reservar, confirmar y cancelar un canje.
+  - Acreditar y revertir puntos.
+- [ ] Usar un `operationId` unico en cada acreditacion, canje o reversion para garantizar idempotencia y evitar movimientos duplicados.
+- [ ] Conservar trazabilidad entre el movimiento Vincu, el pedido, el item de pizza y el creador beneficiado.
+- [ ] No editar ni eliminar movimientos acreditados; registrar una operacion de reversion relacionada cuando corresponda.
+- [ ] Registrar en Cosa Nostra el estado de sincronizacion: pendiente, procesando, confirmado o fallido.
+- [ ] Permitir reintentos seguros y revision administrativa de operaciones fallidas sin duplicar puntos.
+- [ ] Desacoplar el pedido de la disponibilidad inmediata de Vincu:
+  - Registrar primero el movimiento pendiente en Cosa Nostra.
+  - Enviarlo a Vincu mediante el componente de integracion.
+  - Confirmar localmente la respuesta de Vincu.
+
+### Reglas configurables de puntos Vincu
+
+- [ ] Permitir configurar desde el admin la cantidad de puntos otorgados por un tramo de importe elegible.
+- [ ] Mantener configuraciones independientes para porcentaje de comision y puntos Vincu.
+- [ ] Calcular los puntos sobre el importe elegible pagado de las pizzas del creador, no sobre la comision economica.
+- [ ] Permitir configurar:
+  - Importe de cada tramo.
+  - Puntos entregados por tramo.
+  - Regla de redondeo.
+  - Tope por pedido o por mes.
+  - Regla general y, si es necesario, excepcion por creador.
+- [ ] Excluir gaseosas, otras bebidas, delivery, propinas, recargos, productos de otros creadores e importes devueltos de la base de puntos.
+- [ ] Guardar en cada item elegible del pedido una copia de la regla y de los puntos calculados para no alterar ventas historicas cuando cambie la configuracion.
+- [ ] Definir el ciclo de puntos:
+  - Pedido creado: pendientes.
+  - Pedido pagado y entregado: acreditados.
+  - Pedido cancelado, reembolsado o fraudulento: anulados o revertidos.
+- [ ] Evitar puntos por clicks, visitas, carritos abandonados y compras propias del creador.
+- [ ] Evaluar por separado si el comprador tambien recibe puntos por comprar una pizza de creador.
 
 ## Pendientes Tecnicos
 

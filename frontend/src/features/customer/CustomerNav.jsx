@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
+import { FiAward, FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { GiFullPizza } from 'react-icons/gi';
 import {
   clearCustomerSession,
@@ -88,6 +88,9 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
           <Link to="/account/profile" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
             <FiUser aria-hidden="true" /> Perfil y direcciones
           </Link>
+          <Link to="/account/vincu" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+            <FiAward aria-hidden="true" /> Mi Vincu
+          </Link>
           <button
             type="button"
             onClick={() => {
@@ -164,6 +167,13 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
               >
                 <FiUser aria-hidden="true" />
                 Perfil y direcciones
+              </Link>
+              <Link
+                to="/account/vincu"
+                className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
+              >
+                <FiAward aria-hidden="true" />
+                Mi Vincu
               </Link>
             </div>
           </div>
