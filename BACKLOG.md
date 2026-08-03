@@ -714,6 +714,17 @@ Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta pro
 
 ## Pendientes Tecnicos
 
+### Checklist recurrente antes de cada commit y despliegue
+
+- [ ] Revisar y reforzar `.gitignore` cuando se agreguen nuevas integraciones, credenciales o archivos sensibles.
+- [ ] Mantener ignorados `secrets/`, llaves `*.pem`, `*.key`, `*.p12`, JWK privadas y archivos `.env`, conservando versionados solo los `.env.example` sin valores reales.
+- [ ] Usar staging explicito de archivos; evitar `git add .` o `git add -A` cuando puedan existir cambios o archivos ajenos al alcance.
+- [ ] Revisar `git status`, el diff staged y posibles secretos antes de crear cada commit.
+- [ ] Confirmar que client secrets, tokens, llaves privadas y credenciales no aparezcan en codigo, logs, capturas, documentacion o historial de Git.
+- [ ] Verificar que las credenciales de produccion permanezcan en el gestor de secretos del proveedor y que desarrollo use credenciales separadas.
+
+> Este checklist es recurrente: debe ejecutarse en cada publicacion y no se considera cerrado de forma permanente.
+
 - [x] Bug menor: limpiar visualmente input file en admin de insumos despues de guardar.
 - [x] Limpiar la sesion visual del cliente cuando el token falte, expire o sea rechazado.
 - [ ] Considerar `useMemo` para sprites si el builder vuelve a sentirse pesado.

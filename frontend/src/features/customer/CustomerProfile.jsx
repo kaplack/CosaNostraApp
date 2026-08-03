@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiCamera, FiCheckCircle, FiMapPin, FiUser } from 'react-icons/fi';
+import { FiCamera, FiCheckCircle, FiMapPin, FiPhone, FiUser } from 'react-icons/fi';
 import { Link, redirect, useLoaderData, useSearchParams } from 'react-router-dom';
 import {
   getCurrentCustomer,
@@ -68,7 +68,7 @@ function CustomerProfile() {
             {customer.profilePhotoUrl ? <img src={customer.profilePhotoUrl} alt="" className="h-20 w-20 rounded-full border-[3px] border-stone-950 object-cover" /> : <span className="grid h-20 w-20 place-items-center rounded-full border-[3px] border-stone-950 bg-[#1779a8] text-xl font-black text-white">{(customer.publicName || customer.name).slice(0, 2).toUpperCase()}</span>}
             <div><label className="inline-flex cursor-pointer items-center gap-2 border-[3px] border-stone-950 bg-[#f9bd16] px-3 py-2 text-xs font-black uppercase shadow-[3px_3px_0_#111312]"><FiCamera /> {status === 'saving-photo' ? 'Subiendo...' : 'Cambiar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={status === 'saving-photo'} onChange={(event) => handlePhoto(event.target.files?.[0])} className="sr-only" /></label><p className="mt-2 text-[10px] font-bold text-stone-500">{customer.profilePhotoStatus === 'pending' ? 'Pendiente de aprobación' : customer.profilePhotoStatus === 'rejected' ? 'Foto rechazada' : customer.profilePhotoStatus === 'approved' ? 'Foto pública aprobada' : 'JPG, PNG o WebP'}</p></div>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block text-xs font-black uppercase">
               Nombre de la cuenta
               <input value={customer.name} readOnly className="mt-2 w-full border-2 border-stone-300 bg-stone-100 px-3 py-3 text-sm font-semibold normal-case text-stone-500" />
@@ -76,6 +76,13 @@ function CustomerProfile() {
             <label className="block text-xs font-black uppercase">
               Email
               <input value={customer.email} readOnly className="mt-2 w-full border-2 border-stone-300 bg-stone-100 px-3 py-3 text-sm font-semibold normal-case text-stone-500" />
+            </label>
+            <label className="block text-xs font-black uppercase">
+              WhatsApp
+              <div className="relative mt-2">
+                <FiPhone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                <input value={customer.phone || 'No registrado'} readOnly className="w-full border-2 border-stone-300 bg-stone-100 py-3 pl-10 pr-3 text-sm font-semibold normal-case text-stone-500" />
+              </div>
             </label>
           </div>
 

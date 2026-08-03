@@ -3,5 +3,11 @@ dist/
 .env
 .env.*
 !.env.example
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jwk.json
 npm-debug.log*
 .DS_Store
