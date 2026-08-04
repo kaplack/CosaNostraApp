@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   FiAlertCircle,
   FiArrowRight,
@@ -21,6 +21,7 @@ import { getAdminPizzas } from '../../services/apiAdminPizzas';
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
 import { getAdminPaymentSettings } from '../../services/apiPaymentSettings';
 import { formatCurrency } from '../../utils/helpers';
+import { formatDuration, getOrderTimings, summarizeDurations } from '../../utils/orderTiming';
 
 const activeOrderStatuses = ['pending', 'preparing', 'on_the_way'];
 
@@ -67,6 +68,7 @@ function SectionHeader({ title, description, to, linkLabel }) {
 
 function AdminDashboard() {
   const { user, orders, pizzas, ingredients, photos, profilePhotos, paymentSettings } = useLoaderData();
+  const [timingPeriod, setTimingPeriod] = useState('7');
 
   const summary = useMemo(() => {
     const activeOrders = orders.filter((order) => activeOrderStatuses.includes(order.status));
@@ -76,6 +78,7 @@ function AdminDashboard() {
       ...photos.filter((photo) => photo.realPhotoStatus === 'pending'),
       ...profilePhotos.filter((photo) => photo.profilePhotoStatus === 'pending'),
     ];
+    const debtors = orders.filter((order) => order.status === 'delivered' && order.paymentStatus !== 'verified');
 
     return {
       activeOrders,
@@ -86,6 +89,8 @@ function AdminDashboard() {
       availablePizzas: pizzas.filter((pizza) => pizza.isActive && !pizza.soldOut).length,
       unavailableIngredients: ingredients.filter((ingredient) => !ingredient.isAvailable || !ingredient.isActive).length,
       incompletePayments: paymentSettings.filter((setting) => setting.isActive && (!setting.accountHolder?.trim() || (!setting.phone?.trim() && !setting.qrImageKey))).length,
+      debtors,
+      outstandingDebt: debtors.reduce((total, order) => total + Number(order.orderPrice || 0) + Number(order.priorityPrice || 0), 0),
     };
   }, [ingredients, orders, paymentSettings, photos, pizzas, profilePhotos]);
 
@@ -93,6 +98,23 @@ function AdminDashboard() {
     .filter((order) => activeOrderStatuses.includes(order.status))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 5);
+
+  const timingSummary = useMemo(() => {
+    const now = new Date();
+    const cutoff = timingPeriod === 'today'
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+      : now.getTime() - Number(timingPeriod) * 24 * 60 * 60 * 1000;
+    const completed = orders
+      .filter((order) => order.status === 'delivered' && new Date(order.createdAt).getTime() >= cutoff)
+      .map((order) => getOrderTimings(order));
+
+    return {
+      acceptance: summarizeDurations(completed.map((timing) => timing.acceptance)),
+      preparation: summarizeDurations(completed.map((timing) => timing.preparation)),
+      delivery: summarizeDurations(completed.map((timing) => timing.delivery)),
+      total: summarizeDurations(completed.map((timing) => timing.total)),
+    };
+  }, [orders, timingPeriod]);
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
@@ -105,11 +127,12 @@ function AdminDashboard() {
       <section className="mb-9" aria-labelledby="operacion-title">
         <SectionHeader title="Operación" description="Pedidos, ventas y disponibilidad del negocio." to="/admin/orders" linkLabel="Ver pedidos" />
         <h2 id="operacion-title" className="sr-only">Resumen de operación</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <MetricCard icon={FiShoppingBag} label="Pedidos activos" value={summary.activeOrders.length} detail={`${orders.filter((order) => order.status === 'pending').length} nuevos por aceptar`} tone="amber" />
           <MetricCard icon={FiDollarSign} label="Ventas entregadas" value={formatCurrency(summary.deliveredSales)} detail={`${summary.deliveredOrders.length} pedidos completados`} tone="green" />
           <MetricCard icon={FiAlertCircle} label="Pagos por revisar" value={summary.pendingPayments.length} detail={summary.incompletePayments ? `${summary.incompletePayments} métodos incompletos` : 'Métodos de pago configurados'} tone={summary.pendingPayments.length ? 'red' : 'stone'} />
           <MetricCard icon={FiPieChart} label="Carta disponible" value={`${summary.availablePizzas}/${pizzas.length}`} detail={`${summary.unavailableIngredients} insumos no disponibles`} />
+          <MetricCard icon={FiAlertCircle} label="Deuda pendiente" value={formatCurrency(summary.outstandingDebt)} detail={`${summary.debtors.length} pedidos entregados sin pago verificado`} tone={summary.debtors.length ? 'red' : 'stone'} />
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -141,6 +164,34 @@ function AdminDashboard() {
             </div>
           </article>
         </div>
+
+        <article className="mt-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Tiempos operativos</h3>
+              <p className="text-xs text-stone-500">Promedio y mediana de pedidos entregados.</p>
+            </div>
+            <div className="flex rounded-lg border border-stone-200 p-1" aria-label="Periodo de tiempos operativos">
+              {[['today', 'Hoy'], ['7', '7 dias'], ['30', '30 dias']].map(([value, label]) => (
+                <button key={value} type="button" onClick={() => setTimingPeriod(value)} aria-pressed={timingPeriod === value} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${timingPeriod === value ? 'bg-stone-950 text-white' : 'text-stone-600 hover:bg-stone-100'}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ['Aceptacion', timingSummary.acceptance],
+              ['Preparacion', timingSummary.preparation],
+              ['Reparto', timingSummary.delivery],
+              ['Tiempo total', timingSummary.total],
+            ].map(([label, metric]) => (
+              <div key={label} className="rounded-lg bg-stone-50 p-3">
+                <p className="text-xs text-stone-500">{label}</p>
+                <p className="mt-1 text-xl font-bold">{formatDuration(metric.average)}</p>
+                <p className="text-xs text-stone-500">Mediana: {formatDuration(metric.median)} · {metric.count} pedidos</p>
+              </div>
+            ))}
+          </div>
+        </article>
       </section>
 
       <section aria-labelledby="comunidad-title">

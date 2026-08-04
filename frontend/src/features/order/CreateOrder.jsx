@@ -36,6 +36,7 @@ function CreateOrder() {
   const [selectedAddressId, setSelectedAddressId] = useState(MANUAL_ADDRESS);
   const [manualAddress, setManualAddress] = useState('');
   const [manualPosition, setManualPosition] = useState('');
+  const [clipboardError, setClipboardError] = useState('');
   const [saveAddress, setSaveAddress] = useState(false);
   const [newAddressLabel, setNewAddressLabel] = useState('');
   const [cashAmount, setCashAmount] = useState('');
@@ -47,7 +48,6 @@ function CreateOrder() {
     username,
     status: addressStatus,
     position,
-    address,
     error: errorAddress,
   } = useSelector((state) => state.user);
   const isLoadingAddress = addressStatus === 'loading';
@@ -113,14 +113,13 @@ function CreateOrder() {
   useEffect(
     function () {
       if (selectedAddressId !== MANUAL_ADDRESS) return;
-      if (address) setManualAddress(address);
       if (position) {
         setManualPosition(
           `https://www.google.com/maps?q=${position.latitude},${position.longitude}`,
         );
       }
     },
-    [address, position, selectedAddressId],
+    [position, selectedAddressId],
   );
 
   useEffect(
@@ -152,6 +151,17 @@ function CreateOrder() {
     );
     setManualAddress(selectedAddress?.address || '');
     setManualPosition(selectedAddress?.position || '');
+  }
+
+  async function pasteMapLink() {
+    try {
+      const text = await navigator.clipboard.readText();
+      setManualPosition(text.trim());
+      setSelectedAddressId(MANUAL_ADDRESS);
+      setClipboardError('');
+    } catch {
+      setClipboardError('No pudimos leer el portapapeles. Manten presionado el campo y pega el enlace manualmente.');
+    }
   }
 
   return (
@@ -216,14 +226,14 @@ function CreateOrder() {
           </div>
         )}
 
-        <div className="relative mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label className="sm:basis-40">Direccion</label>
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
+          <label className="pt-3 sm:basis-40">Direccion de entrega</label>
           <div className="grow">
             <input
               type="text"
               name="address"
-              disabled={isLoadingAddress}
               required
+              placeholder="Calle, numero, distrito y referencia"
               className="input w-full"
               value={manualAddress}
               onChange={(e) => {
@@ -231,38 +241,27 @@ function CreateOrder() {
                 setSelectedAddressId(MANUAL_ADDRESS);
               }}
             />
+            <p className="mt-2 text-xs font-semibold text-stone-500">Escribe la direccion que reconocera el repartidor, incluyendo numero, distrito y una referencia.</p>
             {formErrors?.address && (
               <p className="mt-2 rounded-md bg-red-100 p-2 text-xs text-red-700">
                 {formErrors.address}
               </p>
             )}
           </div>
-          <span className="absolute right-[3px] top-[35px] z-50 sm:right-[3px] sm:top-[3px] md:right-[5px] md:top-[5px]">
-            <Button
-              disabled={isLoadingAddress}
-              type="small"
-              onClick={(e) => {
-                e.preventDefault();
-                dispatch(fetchAddress());
-              }}
-            >
-              Ubicacion
-            </Button>
-          </span>
         </div>
 
-        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label className="sm:basis-40">Mapa</label>
-          <input
-            type="text"
-            name="position"
-            value={addressStatus === 'error' ? errorAddress : manualPosition}
-            onChange={(e) => {
-              setManualPosition(e.target.value);
-              setSelectedAddressId(MANUAL_ADDRESS);
-            }}
-            className="input grow"
-          />
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
+          <label className="pt-3 sm:basis-40">Ubicacion exacta en Maps</label>
+          <div className="grow">
+            <input type="url" name="position" value={manualPosition} placeholder="https://maps.app.goo.gl/..." onChange={(e) => { setManualPosition(e.target.value); setSelectedAddressId(MANUAL_ADDRESS); }} className="input w-full" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button disabled={isLoadingAddress} type="small" onClick={(event) => { event.preventDefault(); dispatch(fetchAddress()); }}>{isLoadingAddress ? 'Ubicando...' : 'Usar mi ubicacion actual'}</Button>
+              <Button type="small" onClick={(event) => { event.preventDefault(); pasteMapLink(); }}>Pegar enlace</Button>
+            </div>
+            <p className="mt-2 text-xs font-semibold text-stone-500">Si el pedido es para otra persona, pega la ubicacion del destino y no tu ubicacion actual.</p>
+            {addressStatus === 'error' && <p className="mt-2 rounded-md bg-red-100 p-2 text-xs text-red-700">{errorAddress}</p>}
+            {clipboardError && <p className="mt-2 rounded-md bg-amber-100 p-2 text-xs text-amber-800">{clipboardError}</p>}
+          </div>
         </div>
 
         {customer && selectedAddressId === MANUAL_ADDRESS && (

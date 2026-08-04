@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, redirect } from 'react-router-dom';
-import { FiFilter, FiSearch, FiX } from 'react-icons/fi';
+import { FaWhatsapp } from 'react-icons/fa';
+import { FiBarChart2, FiCheck, FiDollarSign, FiEye, FiFilter, FiMapPin, FiSearch, FiTruck, FiX } from 'react-icons/fi';
 import {
   getAdminOrders,
   updateAdminPaymentStatus,
@@ -14,6 +15,7 @@ import {
   formatPaymentMethod,
   formatPaymentStatus,
 } from '../../utils/helpers';
+import { formatDuration, getOrderTimings } from '../../utils/orderTiming';
 
 const paymentStatuses = ['pending', 'pending_review', 'verified', 'rejected'];
 const orderTabs = [
@@ -21,14 +23,19 @@ const orderTabs = [
   { id: 'preparing', label: 'Preparando', statuses: ['preparing'] },
   { id: 'on_the_way', label: 'En camino', statuses: ['on_the_way'] },
   { id: 'finished', label: 'Finalizados', statuses: ['delivered', 'cancelled'] },
+  { id: 'debtors', label: 'Deudores', statuses: ['delivered'], debtorsOnly: true },
   { id: 'all', label: 'Todos', statuses: null },
 ];
-const orderStatusTransitions = {
-  pending: ['preparing', 'cancelled'],
-  preparing: ['on_the_way', 'cancelled'],
-  on_the_way: ['delivered', 'cancelled'],
-  delivered: [],
-  cancelled: [],
+const nextOrderStatus = {
+  pending: 'preparing',
+  preparing: 'on_the_way',
+  on_the_way: 'delivered',
+};
+
+const advanceLabels = {
+  pending: 'Aceptar pedido',
+  preparing: 'Marcar en camino',
+  on_the_way: 'Marcar entregado',
 };
 
 function canAcceptOrder(order) {
@@ -39,13 +46,53 @@ function needsPaymentReview(order) {
   return order.paymentMethod !== 'cash' && order.paymentStatus === 'pending_review';
 }
 
-function availableOrderStatuses(order) {
-  const nextStatuses = orderStatusTransitions[order.status] || [];
-  const allowedStatuses = canAcceptOrder(order)
-    ? nextStatuses
-    : nextStatuses.filter((status) => status === 'cancelled');
+function canAdvanceOrder(order) {
+  if (!nextOrderStatus[order.status]) return false;
+  if (order.status === 'pending') return canAcceptOrder(order);
+  return true;
+}
 
-  return [order.status, ...allowedStatuses];
+function needsCashConfirmation(order) {
+  return ['preparing', 'on_the_way', 'delivered'].includes(order.status) && order.paymentMethod === 'cash' && order.paymentStatus !== 'verified';
+}
+
+function isDebtor(order) {
+  return order.status === 'delivered' && order.paymentStatus !== 'verified';
+}
+
+function whatsappUrl(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  const internationalPhone = digits.length === 9 ? `51${digits}` : digits;
+  return `https://wa.me/${internationalPhone}`;
+}
+
+function mapUrl(order) {
+  return order.position || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`;
+}
+
+function orderItemSummary(item) {
+  return `${item.quantity}x ${item.customRecipe ? 'Pizza personalizada' : item.name}`;
+}
+
+function IconAction({ label, onClick, disabled = false, tone = 'neutral', children }) {
+  const tones = {
+    green: 'border-green-200 text-green-700 hover:bg-green-50',
+    red: 'border-red-200 text-red-600 hover:bg-red-50',
+    blue: 'border-blue-200 text-blue-700 hover:bg-blue-50',
+    neutral: 'border-stone-200 text-stone-700 hover:bg-stone-50',
+  };
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={(event) => { event.stopPropagation(); onClick(); }}
+      className={`inline-grid h-11 w-11 place-items-center rounded-full border text-base lg:h-9 lg:w-9 lg:text-sm ${tones[tone]} disabled:cursor-not-allowed disabled:opacity-35`}
+    >
+      {children}
+    </button>
+  );
 }
 
 function formatRecipeQuantity(recipeItem) {
@@ -121,32 +168,40 @@ function MobileOrderCard({
   order,
   isSelected,
   onSelect,
+  onAdvance,
+  onCancel,
+  onVerifyPayment,
+  onConfirmCashPayment,
+  onRejectPayment,
+  onViewProof,
+  onViewTimings,
+  busy,
 }) {
   return (
     <article
       className={`rounded-md border p-4 ${
         isSelected
           ? 'border-yellow-400 bg-yellow-50'
+          : isDebtor(order)
+            ? 'border-red-200 bg-red-50/70'
           : needsPaymentReview(order)
             ? 'border-amber-200 bg-amber-50/70'
             : 'border-stone-200 bg-white'
       }`}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={isSelected}
-        className="w-full text-left"
-      >
+      <div className="w-full text-left">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="font-semibold">Pedido {order.id}</p>
-            <p className="text-sm text-stone-600">{order.customer}</p>
-          </div>
+          <p className="font-semibold">Pedido {order.id}</p>
           <p className="shrink-0 font-semibold">
             {formatCurrency(order.orderPrice + order.priorityPrice)}
           </p>
         </div>
+        <div className="mt-1 flex items-center gap-2">
+          <p className="text-sm text-stone-600">{order.customer}</p>
+          <a href={whatsappUrl(order.phone)} target="_blank" rel="noreferrer" title={`Escribir a ${order.customer} por WhatsApp`} aria-label={`Escribir a ${order.customer} por WhatsApp`} className="grid h-8 w-8 place-items-center rounded-full border border-green-200 text-green-700 hover:bg-green-50"><FaWhatsapp /></a>
+          <a href={mapUrl(order)} target="_blank" rel="noreferrer" title={order.position ? 'Abrir ubicacion exacta' : 'Buscar direccion en Google Maps'} aria-label={order.position ? `Abrir ubicacion exacta de ${order.customer}` : `Buscar direccion de ${order.customer} en Google Maps`} className={`grid h-8 w-8 place-items-center rounded-full border ${order.position ? 'border-blue-200 text-blue-700 hover:bg-blue-50' : 'border-amber-200 text-amber-700 hover:bg-amber-50'}`}><FiMapPin /></a>
+        </div>
+        <p className="mt-1 line-clamp-2 w-full text-[11px] leading-4 text-stone-500"><strong className="text-stone-600">Direccion:</strong> {order.address}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
           <div>
@@ -162,6 +217,16 @@ function MobileOrderCard({
           </div>
         </div>
 
+        <div className="mt-3 border-t border-stone-200 pt-3 text-xs">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-400">Productos</p>
+          <ul className="space-y-1 text-stone-700">
+            {order.cart.slice(0, 2).map((item, index) => (
+              <li key={`${item.pizzaId}-${index}`} className="truncate font-semibold">{orderItemSummary(item)}</li>
+            ))}
+          </ul>
+          {order.cart.length > 2 && <p className="mt-1 text-[11px] font-semibold text-blue-600">+{order.cart.length - 2} productos mas</p>}
+        </div>
+
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {order.priority && (
             <span className="rounded-full bg-red-100 px-2 py-1 text-[11px] font-semibold uppercase text-red-700">
@@ -175,11 +240,30 @@ function MobileOrderCard({
           )}
           <span className="text-[11px] text-stone-400">{formatDate(order.createdAt)}</span>
         </div>
-      </button>
+      </div>
 
-      <p className="mt-3 border-t border-stone-200 pt-3 text-right text-xs font-bold text-blue-600">
-        Ver detalle &rarr;
-      </p>
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-200 pt-3">
+        {needsPaymentReview(order) && (
+          <>
+            <IconAction label={`Ver comprobante del pedido ${order.id}`} onClick={onViewProof} tone="blue"><FiEye /></IconAction>
+            <IconAction label={`Verificar pago del pedido ${order.id}`} onClick={onVerifyPayment} disabled={busy} tone="green"><FiCheck /></IconAction>
+            <IconAction label={`Rechazar pago del pedido ${order.id}`} onClick={onRejectPayment} disabled={busy} tone="red"><FiX /></IconAction>
+          </>
+        )}
+        {needsCashConfirmation(order) && (
+          <IconAction label={`Confirmar cobro del pedido ${order.id}`} onClick={onConfirmCashPayment} disabled={busy} tone="green"><FiDollarSign /></IconAction>
+        )}
+        {nextOrderStatus[order.status] && (
+          <IconAction label={`${advanceLabels[order.status]} ${order.id}`} onClick={onAdvance} disabled={busy || !canAdvanceOrder(order)} tone="green">{order.status === 'preparing' ? <FiTruck /> : <FiCheck />}</IconAction>
+        )}
+        {['pending', 'preparing', 'on_the_way'].includes(order.status) && (
+          <IconAction label={`Cancelar pedido ${order.id}`} onClick={onCancel} disabled={busy} tone="red"><FiX /></IconAction>
+        )}
+        {order.status === 'delivered' && (
+          <IconAction label={`Ver tiempos del pedido ${order.id}`} onClick={onViewTimings} tone="blue"><FiBarChart2 /></IconAction>
+        )}
+        <span className="ml-auto"><IconAction label={`Ver detalle del pedido ${order.id}`} onClick={onSelect} tone="blue"><FiEye /></IconAction></span>
+      </div>
     </article>
   );
 }
@@ -198,6 +282,8 @@ function AdminOrders() {
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [paymentProofPreview, setPaymentProofPreview] = useState(null);
+  const [timingPreview, setTimingPreview] = useState(null);
+  const [busyOrderId, setBusyOrderId] = useState(null);
 
   const totalPending = useMemo(
     () =>
@@ -218,9 +304,11 @@ function AdminOrders() {
   const tabCounts = useMemo(
     () => Object.fromEntries(orderTabs.map((tab) => [
       tab.id,
-      tab.statuses
-        ? orders.filter((order) => tab.statuses.includes(order.status)).length
-        : orders.length,
+      tab.debtorsOnly
+        ? orders.filter(isDebtor).length
+        : tab.statuses
+          ? orders.filter((order) => tab.statuses.includes(order.status)).length
+          : orders.length,
     ])),
     [orders],
   );
@@ -231,6 +319,7 @@ function AdminOrders() {
 
     return orders.filter((order) => {
       if (tab?.statuses && !tab.statuses.includes(order.status)) return false;
+      if (tab?.debtorsOnly && !isDebtor(order)) return false;
       if (filters.priority && String(order.priority) !== filters.priority) return false;
       if (filters.paymentStatus && order.paymentStatus !== filters.paymentStatus) return false;
       if (!query) return true;
@@ -290,6 +379,7 @@ function AdminOrders() {
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
         setPaymentProofPreview(null);
+        setTimingPreview(null);
         setIsMobileDetailOpen(false);
       }
     }
@@ -305,6 +395,7 @@ function AdminOrders() {
 
   async function handleStatusChange(order, nextStatus) {
     try {
+      setBusyOrderId(order.id);
       setError('');
       const updatedOrder = await updateAdminOrderStatus(order.id, nextStatus);
       setOrders((current) =>
@@ -314,24 +405,19 @@ function AdminOrders() {
       markOrderAsViewed(updatedOrder.id);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusyOrderId(null);
     }
-  }
-
-  async function acceptOrder(order) {
-    if (!canAcceptOrder(order)) {
-      setError('Verifica el pago antes de aceptar este pedido.');
-      return;
-    }
-
-    await handleStatusChange(order, 'preparing');
   }
 
   async function cancelOrder(order) {
+    if (!window.confirm(`¿Cancelar el pedido ${order.id}? Esta accion quedara registrada.`)) return;
     await handleStatusChange(order, 'cancelled');
   }
 
   async function handlePaymentStatusChange(order, nextPaymentStatus) {
     try {
+      setBusyOrderId(order.id);
       setError('');
       const updatedOrder = await updateAdminPaymentStatus(
         order.id,
@@ -341,9 +427,40 @@ function AdminOrders() {
         current.map((item) => (item.id === updatedOrder.id ? updatedOrder : item)),
       );
       setSelectedOrder(updatedOrder);
+      return updatedOrder;
     } catch (err) {
       setError(err.message);
+      return null;
+    } finally {
+      setBusyOrderId(null);
     }
+  }
+
+  async function verifyPayment(order) {
+    return handlePaymentStatusChange(order, 'verified');
+  }
+
+  async function rejectPayment(order) {
+    if (!window.confirm(`¿Rechazar el pago del pedido ${order.id}?`)) return;
+    await handlePaymentStatusChange(order, 'rejected');
+  }
+
+  async function advanceOrder(order) {
+    const nextStatus = nextOrderStatus[order.status];
+    if (!nextStatus) return;
+
+    if (nextStatus === 'delivered' && order.paymentStatus !== 'verified') {
+      const proceed = window.confirm('Este pedido todavia no tiene el pago confirmado. Si lo entregas, aparecera en Deudores. ¿Deseas continuar?');
+      if (!proceed) return;
+    }
+
+    await handleStatusChange(order, nextStatus);
+  }
+
+  async function confirmCashPayment(order) {
+    const total = formatCurrency(order.orderPrice + order.priorityPrice);
+    if (!window.confirm(`¿Confirmas que recibiste ${total} del pedido ${order.id}?`)) return;
+    await verifyPayment(order);
   }
 
   function selectOrder(order) {
@@ -351,6 +468,9 @@ function AdminOrders() {
     setIsMobileDetailOpen(true);
     markOrderAsViewed(order.id);
   }
+
+  const selectedTimings = selectedOrder ? getOrderTimings(selectedOrder) : null;
+  const timingPreviewValues = timingPreview ? getOrderTimings(timingPreview) : null;
 
   return (
     <div className="px-4 py-8">
@@ -470,6 +590,14 @@ function AdminOrders() {
                     order={order}
                     isSelected={selectedOrder?.id === order.id}
                     onSelect={() => selectOrder(order)}
+                    onAdvance={() => advanceOrder(order)}
+                    onCancel={() => cancelOrder(order)}
+                    onVerifyPayment={() => verifyPayment(order)}
+                    onConfirmCashPayment={() => confirmCashPayment(order)}
+                    onRejectPayment={() => rejectPayment(order)}
+                    onViewProof={() => setPaymentProofPreview({ orderId: order.id, url: order.paymentProofUrl })}
+                    onViewTimings={() => setTimingPreview(order)}
+                    busy={busyOrderId === order.id}
                   />
                 ))}
               </div>
@@ -484,6 +612,7 @@ function AdminOrders() {
                   <th className="py-3 pr-4">Pago</th>
                   <th className="py-3 pr-4">Total</th>
                   <th className="py-3 pr-4">Fecha</th>
+                  <th className="py-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -493,6 +622,8 @@ function AdminOrders() {
                     className={`cursor-pointer border-b align-top ${
                       selectedOrder?.id === order.id
                         ? 'bg-yellow-50'
+                        : isDebtor(order)
+                          ? 'bg-red-50/70'
                         : needsPaymentReview(order)
                           ? 'bg-amber-50/70'
                           : ''
@@ -542,15 +673,40 @@ function AdminOrders() {
                         {formatPaymentStatus(order.paymentStatus)}
                       </p>
                       {needsPaymentReview(order) && (
-                        <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                          Revisar comprobante
-                        </span>
+                        <div className="mt-2 flex gap-1">
+                          {order.paymentProofUrl && <IconAction label={`Ver comprobante del pedido ${order.id}`} onClick={() => setPaymentProofPreview({ orderId: order.id, url: order.paymentProofUrl })} tone="blue"><FiEye /></IconAction>}
+                          <IconAction label={`Verificar pago del pedido ${order.id}`} onClick={() => verifyPayment(order)} disabled={busyOrderId === order.id} tone="green"><FiCheck /></IconAction>
+                          <IconAction label={`Rechazar pago del pedido ${order.id}`} onClick={() => rejectPayment(order)} disabled={busyOrderId === order.id} tone="red"><FiX /></IconAction>
+                        </div>
                       )}
                     </td>
                     <td className="py-3 pr-4">
                       {formatCurrency(order.orderPrice + order.priorityPrice)}
                     </td>
                     <td className="py-3 pr-4">{formatDate(order.createdAt)}</td>
+                    <td className="py-3">
+                      <div className="flex justify-end gap-1">
+                        {order.status === 'delivered' && (
+                          <IconAction label={`Ver tiempos del pedido ${order.id}`} onClick={() => setTimingPreview(order)} tone="blue"><FiBarChart2 /></IconAction>
+                        )}
+                        {needsCashConfirmation(order) && (
+                          <IconAction label={`Confirmar cobro del pedido ${order.id}`} onClick={() => confirmCashPayment(order)} disabled={busyOrderId === order.id} tone="green"><FiDollarSign /></IconAction>
+                        )}
+                        {nextOrderStatus[order.status] && (
+                          <IconAction
+                            label={`${advanceLabels[order.status]} ${order.id}`}
+                            onClick={() => advanceOrder(order)}
+                            disabled={busyOrderId === order.id || !canAdvanceOrder(order)}
+                            tone="green"
+                          >
+                            {order.status === 'preparing' ? <FiTruck /> : <FiCheck />}
+                          </IconAction>
+                        )}
+                        {['pending', 'preparing', 'on_the_way'].includes(order.status) && (
+                          <IconAction label={`Cancelar pedido ${order.id}`} onClick={() => cancelOrder(order)} disabled={busyOrderId === order.id} tone="red"><FiX /></IconAction>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -563,13 +719,7 @@ function AdminOrders() {
         <aside className={`${isMobileDetailOpen ? 'fixed inset-0 z-50 overflow-y-auto bg-white' : 'hidden'} rounded-md border border-stone-200 p-4 lg:sticky lg:top-4 lg:z-auto lg:block lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent`}>
           <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3 lg:hidden">
             <p className="font-semibold">Detalle del pedido</p>
-            <button
-              type="button"
-              onClick={() => setIsMobileDetailOpen(false)}
-              className="inline-flex items-center gap-2 rounded-full border border-stone-300 px-3 py-2 text-xs font-semibold"
-            >
-              <FiX aria-hidden="true" /> Cerrar
-            </button>
+            <IconAction label="Cerrar detalle del pedido" onClick={() => setIsMobileDetailOpen(false)}><FiX /></IconAction>
           </div>
           {selectedOrder ? (
             <div className="space-y-5">
@@ -582,51 +732,19 @@ function AdminOrders() {
                     </p>
                   </div>
                 </div>
-                {selectedOrder.status === 'pending' && (
-                  <>
-                    {!canAcceptOrder(selectedOrder) && (
-                      <p className="mt-3 rounded-md bg-yellow-100 p-3 text-xs text-yellow-800">
-                        {needsPaymentReview(selectedOrder)
-                          ? 'Este pedido tiene un comprobante por revisar. Verificalo antes de aceptarlo.'
-                          : 'Verifica el pago antes de aceptar este pedido.'}
-                      </p>
-                    )}
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        disabled={!canAcceptOrder(selectedOrder)}
-                        onClick={() => acceptOrder(selectedOrder)}
-                        className={`rounded-full px-4 py-2 text-xs font-semibold uppercase text-white ${
-                          canAcceptOrder(selectedOrder)
-                            ? 'bg-green-600 hover:bg-green-500'
-                            : 'cursor-not-allowed bg-stone-300'
-                        }`}
-                      >
-                        Aceptar pedido
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => cancelOrder(selectedOrder)}
-                        className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold uppercase text-white hover:bg-red-500"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </>
+                {!canAdvanceOrder(selectedOrder) && selectedOrder.status === 'pending' && (
+                  <p className="mt-3 rounded-md bg-yellow-100 p-3 text-xs text-yellow-800">
+                    {needsPaymentReview(selectedOrder) ? 'Revisa y verifica el comprobante antes de aceptar.' : 'El pago debe quedar verificado antes de aceptar.'}
+                  </p>
                 )}
-                {selectedOrder.status !== 'pending' && availableOrderStatuses(selectedOrder).length > 1 && (
-                  <label className="mt-3 block text-xs font-semibold text-stone-600">
-                    Actualizar estado
-                    <select
-                      value={selectedOrder.status}
-                      onChange={(event) => handleStatusChange(selectedOrder, event.target.value)}
-                      className="mt-1 block w-full rounded-full border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
-                    >
-                      {availableOrderStatuses(selectedOrder).map((item) => (
-                        <option value={item} key={item}>{formatOrderStatus(item)}</option>
-                      ))}
-                    </select>
-                  </label>
+                {nextOrderStatus[selectedOrder.status] && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {needsCashConfirmation(selectedOrder) && (
+                      <IconAction label={`Confirmar cobro del pedido ${selectedOrder.id}`} onClick={() => confirmCashPayment(selectedOrder)} disabled={busyOrderId === selectedOrder.id} tone="green"><FiDollarSign /></IconAction>
+                    )}
+                    <IconAction label={`${advanceLabels[selectedOrder.status]} ${selectedOrder.id}`} onClick={() => advanceOrder(selectedOrder)} disabled={busyOrderId === selectedOrder.id || !canAdvanceOrder(selectedOrder)} tone="green">{selectedOrder.status === 'preparing' ? <FiTruck /> : <FiCheck />}</IconAction>
+                    <IconAction label={`Cancelar pedido ${selectedOrder.id}`} onClick={() => cancelOrder(selectedOrder)} disabled={busyOrderId === selectedOrder.id} tone="red"><FiX /></IconAction>
+                  </div>
                 )}
               </div>
 
@@ -712,19 +830,27 @@ function AdminOrders() {
                       </p>
                     </>
                   )}
-                <select
-                  value={selectedOrder.paymentStatus}
-                  onChange={(e) =>
-                    handlePaymentStatusChange(selectedOrder, e.target.value)
-                  }
-                  className="rounded-full border border-stone-200 px-3 py-2 text-xs"
-                >
-                  {paymentStatuses.map((item) => (
-                    <option value={item} key={item}>
-                      {formatPaymentStatus(item)}
-                    </option>
-                  ))}
-                </select>
+                {needsPaymentReview(selectedOrder) && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <IconAction label={`Verificar pago del pedido ${selectedOrder.id}`} onClick={() => verifyPayment(selectedOrder)} disabled={busyOrderId === selectedOrder.id} tone="green"><FiCheck /></IconAction>
+                    <IconAction label={`Rechazar pago del pedido ${selectedOrder.id}`} onClick={() => rejectPayment(selectedOrder)} disabled={busyOrderId === selectedOrder.id} tone="red"><FiX /></IconAction>
+                  </div>
+                )}
+                {selectedOrder.status === 'delivered' && needsCashConfirmation(selectedOrder) && (
+                  <div className="mt-2"><IconAction label={`Confirmar cobro del pedido ${selectedOrder.id}`} onClick={() => confirmCashPayment(selectedOrder)} disabled={busyOrderId === selectedOrder.id} tone="green"><FiDollarSign /></IconAction></div>
+                )}
+              </div>
+
+              <div className="border-t border-stone-200 pt-4 text-sm">
+                <p className="font-semibold">Tiempos del pedido</p>
+                <dl className="mt-3 grid grid-cols-2 gap-3">
+                  <div><dt className="text-xs text-stone-500">Aceptacion</dt><dd className="font-semibold">{formatDuration(selectedTimings.acceptance)}</dd></div>
+                  <div><dt className="text-xs text-stone-500">Preparacion</dt><dd className="font-semibold">{formatDuration(selectedTimings.preparation)}</dd></div>
+                  <div><dt className="text-xs text-stone-500">Reparto</dt><dd className="font-semibold">{formatDuration(selectedTimings.delivery)}</dd></div>
+                  <div><dt className="text-xs text-stone-500">Tiempo total</dt><dd className="font-semibold">{formatDuration(selectedTimings.total)}</dd></div>
+                  {selectedTimings.paymentReview !== null && <div><dt className="text-xs text-stone-500">Revision de pago</dt><dd className="font-semibold">{formatDuration(selectedTimings.paymentReview)}</dd></div>}
+                  {selectedTimings.currentStage !== null && <div><dt className="text-xs text-stone-500">En estado actual</dt><dd className="font-semibold text-amber-700">{formatDuration(selectedTimings.currentStage)}</dd></div>}
+                </dl>
               </div>
 
               <div className="space-y-3 border-t border-stone-200 pt-4 text-sm">
@@ -789,6 +915,33 @@ function AdminOrders() {
                 alt={`Comprobante del pedido ${paymentProofPreview.orderId}`}
                 className="mx-auto max-h-[75vh] max-w-full rounded object-contain"
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {timingPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="timing-preview-title" onClick={() => setTimingPreview(null)}>
+          <div className="w-full max-w-lg rounded-md bg-white shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+              <div>
+                <p className="text-xs font-semibold uppercase text-stone-500">Estadisticas de atencion</p>
+                <h2 id="timing-preview-title" className="text-lg font-semibold">Pedido {timingPreview.id}</h2>
+              </div>
+              <button type="button" onClick={() => setTimingPreview(null)} className="grid h-9 w-9 place-items-center rounded-full border border-stone-200 text-stone-600" aria-label="Cerrar estadisticas"><FiX /></button>
+            </div>
+            <div className="grid gap-3 p-5 sm:grid-cols-2">
+              {[
+                ['Aceptacion', timingPreviewValues.acceptance],
+                ['Preparacion', timingPreviewValues.preparation],
+                ['Reparto', timingPreviewValues.delivery],
+                ['Tiempo total', timingPreviewValues.total],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-md bg-stone-50 p-4"><p className="text-xs text-stone-500">{label}</p><p className="mt-1 text-xl font-bold">{formatDuration(value)}</p></div>
+              ))}
+              {timingPreviewValues.paymentReview !== null && (
+                <div className="rounded-md bg-amber-50 p-4 sm:col-span-2"><p className="text-xs text-amber-700">Revision del pago</p><p className="mt-1 text-xl font-bold text-amber-900">{formatDuration(timingPreviewValues.paymentReview)}</p></div>
+              )}
             </div>
           </div>
         </div>

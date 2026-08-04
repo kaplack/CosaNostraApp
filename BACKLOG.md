@@ -44,6 +44,7 @@ Decisiones base:
 - [x] Alerta global de pedidos nuevos en todo el panel administrativo:
   - Consultar pedidos nuevos cada 15 segundos.
   - Reproducir un timbre solo para pedidos nuevos en estado `pending`.
+  - Usar un timbre reforzado y comprimido para mejorar su audibilidad en parlantes de celular.
   - Repetir el timbre cada 25 segundos hasta que el operador marque el aviso como visto, abra el pedido o lo acepte/cancele.
   - Limitar la repeticion sonora a 10 minutos y mantener separadas las acciones `Ya lo vi` y `Aceptar pedido`.
   - Exigir activacion manual inicial por las politicas de audio del navegador.
@@ -65,6 +66,11 @@ Decisiones base:
 - [x] Guardar varias direcciones.
 - [x] Elegir direccion guardada en checkout.
 - [x] Guardar direccion nueva desde checkout.
+- [x] Separar direccion de entrega y ubicacion exacta en Maps:
+  - Mantener la direccion como texto manual obligatorio para el repartidor.
+  - Usar la geolocalizacion solamente para completar el enlace exacto de Maps.
+  - Permitir pegar la ubicacion de un destino diferente para pedidos enviados a otra persona.
+  - Aplicar la misma regla al crear y editar direcciones guardadas.
 - [x] Mis pizzas guardadas.
 
 ### 3. Admin base
@@ -124,6 +130,21 @@ Decisiones base:
   - Convertir el aviso de pagos por revisar en un filtro rapido.
   - Mantener lista y detalle lateral fijo en escritorio sin acciones duplicadas en la tabla.
   - Mostrar cards compactas y detalle de pantalla completa en movil.
+- [x] Reemplazar los selectores de estado y pago por acciones operativas contextuales:
+  - Mostrar icon buttons en la tabla para avanzar al siguiente estado permitido o cancelar.
+  - Usar icon buttons con tooltip y etiquetas accesibles en las cards de movil.
+  - Agregar accesos directos a WhatsApp y Maps junto al cliente en las cards de movil, usando la direccion como busqueda cuando no exista geolocalizacion exacta.
+  - Mostrar la direccion de entrega debajo del nombre y los accesos de contacto en las cards de movil.
+  - Mostrar en las cards de movil un resumen de hasta dos productos, identificando las recetas custom como `Pizza personalizada`.
+  - Separar ver, verificar y rechazar comprobantes de las acciones del pedido.
+  - Bloquear el avance de pedidos digitales hasta verificar el pago.
+  - Permitir confirmar el cobro en efectivo desde preparacion, en camino o despues de la entrega.
+  - Mostrar en pedidos de efectivo las acciones `$`, avanzar y cancelar, en ese orden.
+  - Permitir entregar sin pago verificado mostrando antes una advertencia operativa.
+  - Agregar la pestana `Deudores` exclusivamente para pedidos entregados cuyo pago no este verificado.
+  - Retirar automaticamente un pedido de `Deudores` cuando se verifique su pago.
+  - Registrar pago y entrega como eventos y acciones independientes.
+  - Mantener confirmacion para cancelar pedidos y rechazar pagos.
 - [x] Unificar la moderacion de Comunidad en una cola de Aprobaciones:
   - Combinar fotos de pizzas y fotos de perfil mediante el tipo `pizza_photo` o `profile_photo`.
   - Separar pendientes, aprobadas, rechazadas y todas mediante pestanas con contadores.
@@ -190,6 +211,7 @@ Decisiones base:
   - Perfil y direcciones integrados.
   - Logout.
 - [x] Footer publico.
+- [ ] Agregar un boton de WhatsApp en el footer.
 - [x] Carta con CTA hacia constructor.
 
 ### 6. Categorias y evolucion de la carta
@@ -209,7 +231,7 @@ Decisiones:
 - [x] Crear entidad `menu_categories` con nombre, slug, orden y estado activo.
 - [x] Agregar `menu_category_id` a las pizzas de carta y preparar migracion de datos existentes.
 - [x] Crear categorias iniciales: Clasicas, Especiales y Peruanas; asignar las pizzas existentes a Clasicas.
-- [ ] Permitir crear, editar, ordenar y activar/desactivar categorias desde Admin.
+- [x] Permitir crear, editar, ordenar y activar/desactivar categorias desde Admin.
 - [x] Agregar selector de categoria al modal de crear/editar pizza.
 - [x] Agregar busqueda y filtro por categoria en la Carta administrativa.
 - [x] Mostrar filtros horizontales en la carta publica: Todas y categorias disponibles.
@@ -220,7 +242,7 @@ Decisiones:
 
 - [ ] Definir un modelo de producto con `product_type`: pizza, bebida, pasta u otro.
 - [ ] Mantener reglas y variantes de tamano especificas por tipo de producto.
-- [ ] Permitir productos con precio directo que no dependan del constructor.
+- [x] Permitir productos con precio directo que no dependan del constructor.
 - [ ] Incorporar Bebidas cuando exista inventario, precios e imagenes definitivos.
 - [ ] Incorporar Pastas cuando se definan sus variantes y reglas operativas.
 - [ ] Revisar carrito, pedidos, cocina y repeticion para productos mixtos.
@@ -306,10 +328,21 @@ Objetivo: convertir el panel de entrada en un resumen util para tomar decisiones
   - Pagos digitales por revisar.
   - Clientes registrados.
   - Pizzas activas y agotadas.
-- [ ] Agregar resumen de pedidos por estado.
-- [ ] Mostrar pedidos recientes con acceso directo al detalle.
+- [x] Agregar resumen de pedidos por estado.
+- [x] Mostrar pedidos recientes con acceso directo al detalle.
+- [x] Mostrar deuda pendiente y cantidad de pedidos entregados sin pago verificado.
 - [ ] Mostrar pizzas mas pedidas y pizzas personalizadas mas repetidas.
 - [ ] Agregar selector de periodo: hoy, 7 dias y 30 dias.
+- [x] Medir tiempos operativos usando el historial de eventos del pedido:
+  - Tiempo desde la creacion hasta la aceptacion.
+  - Tiempo de preparacion.
+  - Tiempo de reparto.
+  - Tiempo total hasta la entrega.
+  - Tiempo de revision del comprobante de pago.
+  - Mostrar duracion por etapa en el detalle del pedido.
+  - Mostrar un acceso de estadisticas en los pedidos entregados para consultar los tiempos de cada etapa.
+  - Mostrar promedio y mediana por periodo en el Dashboard.
+  - Excluir pedidos cancelados de las metricas de entrega.
 - [ ] Definir e instrumentar analitica de visitas antes de mostrar metricas web:
   - Visitas totales y visitantes unicos.
   - Visitas a carta y constructor.
@@ -441,17 +474,17 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [ ] Validar captura con camara y seleccion desde galeria en Android e iPhone.
 - [x] Mostrar la foto real aprobada en la pagina publica individual.
 - [ ] Usar la foto real como vista previa enriquecida al compartir en redes.
-- [ ] Asociar foto a:
+- [x] Asociar foto a:
   - Usuario.
   - Pedido.
   - Pizza personalizada guardada si existe.
 - [ ] Subir foto a S3 con prefijo `customer_pizza_photos/`.
-- [ ] Estados de moderacion:
+- [x] Estados de moderacion:
   - `pending`.
   - `approved`.
   - `rejected`.
-- [ ] Admin aprueba/rechaza fotos antes de publicarlas.
-- [ ] Mostrar fotos aprobadas en:
+- [x] Admin aprueba/rechaza fotos antes de publicarlas.
+- [x] Mostrar fotos aprobadas en:
   - Pagina publica de pizza.
   - Home.
   - Galeria de creaciones.
@@ -461,7 +494,7 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 - [x] Agregar seccion `Pizzas del barrio` / `Creaciones de la comunidad`.
 - [x] Mostrar las tres pizzas publicas mas recientes.
 - [x] Enlazar la seccion con la galeria `/comunidad`.
-- [ ] Incorporar moderacion/aprobacion antes de destacar contenido en Home.
+- [x] Incorporar moderacion/aprobacion antes de destacar contenido en Home.
 - [ ] Priorizar:
   - Con foto real.
   - Mas recientes.
@@ -511,7 +544,7 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - Botones y tarjetas con borde oscuro, sombra desplazada y estados accesibles.
   - Texturas de papel y semitono solo en superficies decorativas.
   - Impact restaurada como fuente principal, permitiendo su inclinacion sintetica en titulares italic; Anton queda empaquetada como fallback para Android y otros dispositivos que no incluyen Impact.
-- [ ] Aplicar el sistema a Home como piloto:
+- [x] Aplicar el sistema a Home como piloto:
   - [x] Header y navegacion.
   - [x] Hero de `Crea tu pizza`.
   - [x] Carta rapida y retiro del bloque de beneficios por no aportar claridad al flujo.
@@ -532,6 +565,7 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - [ ] Builder.
     - [x] Primera interfaz compacta mobile-first implementada.
     - [ ] Validar jerarquia, alturas y comodidad de los controles en un celular real.
+    - [ ] Terminar de aplicar el estilo grafico del builder en desktop y pantallas grandes.
   - [x] Carrito y checkout: estilo visual y validacion responsive.
   - [x] Confirmacion y seguimiento de pedido: estilo visual y validacion responsive.
   - [x] Login y registro de clientes: nuevo estilo visual, formularios accesibles e implementacion responsive.
@@ -629,23 +663,27 @@ Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta pro
 
 ### Vinculacion de cuentas con Vincu
 
-- [ ] Mantener separadas las bases de datos, credenciales y sesiones de Cosa Nostra y Vincu.
-- [ ] Integrar ambas aplicaciones mediante una API segura; no compartir acceso directo a sus bases de datos.
-- [ ] Guardar en el cliente de Cosa Nostra el `vincuUserId` y la fecha de vinculacion.
-- [ ] Usar telefono o correo verificado para localizar una posible cuenta Vincu, pero usar `vincuUserId` como identificador tecnico de la integracion.
-- [ ] No usar DNI como identificador tecnico entre aplicaciones ni transmitirlo salvo necesidad legal explicita.
-- [ ] Cuando un cliente de Cosa Nostra ya exista en Vincu:
-  - Informar que se encontro una cuenta compatible.
-  - Confirmar que le pertenece mediante OTP enviado al telefono o correo registrado.
+- [x] Mantener separadas las bases de datos, credenciales y sesiones de Cosa Nostra y Vincu.
+- [x] Integrar ambas aplicaciones mediante una API segura; no compartir acceso directo a sus bases de datos.
+- [x] Guardar la relacion con el identificador oficial del cliente Vincu y la fecha de vinculacion en `customer_vincu_links`.
+- [x] Usar telefono o correo normalizados para localizar una posible cuenta Vincu, pero usar el identificador Vincu como referencia tecnica.
+- [x] No usar DNI como identificador tecnico entre aplicaciones ni transmitirlo en el flujo de vinculacion.
+- [x] Firmar la identidad enviada por Cosa Nostra con RSA y conservar la llave privada solamente en el gestor de secretos del backend.
+- [x] Cuando un cliente de Cosa Nostra ya exista en Vincu:
+  - Localizar la cuenta por correo o telefono.
+  - Exigir inicio de sesion en Vincu para demostrar que pertenece al cliente encontrado.
   - Solicitar consentimiento antes de vincularla.
-- [ ] Cuando el cliente no exista en Vincu:
+  - No considerar el correo o telefono, por si solos, como prueba de propiedad.
+- [x] Cuando el cliente no exista en Vincu:
   - Ofrecer crear una cuenta Vincu sin bloquear el registro o la compra en Cosa Nostra.
-  - Crear la cuenta solo con consentimiento expreso.
-  - Guardar el `vincuUserId` devuelto por Vincu.
-- [ ] Permitir vincular y desvincular Vincu posteriormente desde la cuenta de Cosa Nostra, aplicando controles de seguridad y reglas para saldos o canjes pendientes.
+  - Crear la cuenta solamente con consentimiento expreso.
+  - Vincular y guardar el identificador devuelto por Vincu.
+- [x] Permitir vincular y desvincular Vincu desde la cuenta de Cosa Nostra.
 - [ ] Resolver coincidencias ambiguas, cuentas duplicadas y cambios de telefono o correo mediante un flujo de soporte o revision.
-- [ ] Mantener compatibilidad con pedidos de invitados y clientes que decidan no usar Vincu.
-- [ ] Mantener roles y permisos separados por producto:
+- [ ] Bloquear explicitamente el flujo cuando el correo coincida con una cuenta Vincu y el telefono con otra distinta; no elegir automaticamente una coincidencia.
+- [ ] Probar en produccion la vinculacion de un cliente que ya tenia cuenta Vincu, incluyendo inicio de sesion, consentimiento, retorno y errores.
+- [x] Mantener compatibilidad con pedidos de invitados y clientes que decidan no usar Vincu.
+- [x] Mantener roles y permisos separados por producto:
   - Cliente Cosa Nostra.
   - Admin Cosa Nostra.
   - Usuario Vincu.
@@ -653,15 +691,16 @@ Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta pro
 
 ### Experiencia Vincu dentro de Cosa Nostra
 
-- [ ] Crear una seccion `Mi Vincu` dentro de la cuenta del cliente.
-- [ ] Mostrar mediante la API de Vincu:
+- [x] Crear una seccion `Mi Vincu` dentro de la cuenta del cliente.
+- [x] Mostrar mediante la API de Vincu:
   - Saldo actual como dato oficial de Vincu.
+  - Historial oficial de movimientos.
+- [ ] Ampliar `Mi Vincu` para identificar claramente:
   - Puntos pendientes cuando corresponda.
-  - Historial de movimientos.
   - Puntos ganados por compras.
   - Puntos ganados por ventas de pizzas propias.
   - Vencimiento de puntos, si aplica.
-- [ ] No mantener en Cosa Nostra una copia del saldo como fuente de verdad; permitir solamente cache temporal para mejorar la experiencia.
+- [x] No mantener en Cosa Nostra una copia del saldo como fuente de verdad; permitir solamente cache temporal para mejorar la experiencia.
 - [ ] Mostrar el catalogo de recompensas disponibles en Vincu dentro de Cosa Nostra.
 - [ ] Permitir iniciar y completar canjes sin obligar al cliente a salir de Cosa Nostra.
 - [ ] Definir el flujo de canje:
@@ -669,19 +708,20 @@ Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta pro
   - Confirmar el canje al confirmar el pedido.
   - Liberar la reserva si el carrito se abandona o el pedido no se confirma.
   - Reintegrar o revertir puntos tras una cancelacion cuando la politica lo permita.
-- [ ] Mantener Vincu como responsable del saldo, movimientos, recompensas, reservas y confirmacion de canjes.
-- [ ] Mantener Cosa Nostra como responsable del carrito, pedido y aplicacion del beneficio comercial.
+- [x] Mantener Vincu como responsable del saldo y movimientos.
+- [ ] Mantener Vincu como responsable del catalogo de recompensas, reservas y confirmacion o liberacion de canjes.
+- [x] Mantener Cosa Nostra como responsable del carrito, pedido y aplicacion del beneficio comercial.
 
 ### API y movimientos de puntos
 
-- [ ] Incorporar en Vincu operaciones autenticadas para:
-  - Buscar una cuenta e iniciar su vinculacion.
-  - Confirmar la vinculacion mediante OTP.
-  - Crear una cuenta con consentimiento.
+- [x] Incorporar en Vincu operaciones autenticadas para:
+  - Iniciar y aprobar la vinculacion mediante identidad firmada, autenticacion cuando ya existe una cuenta y consentimiento.
+  - Crear una cuenta con consentimiento cuando no existe.
   - Consultar saldo y movimientos.
+  - Acreditar y revertir puntos de forma idempotente.
+- [ ] Completar y consumir desde Cosa Nostra las operaciones para:
   - Consultar recompensas.
   - Reservar, confirmar y cancelar un canje.
-  - Acreditar y revertir puntos.
 - [ ] Usar un `operationId` unico en cada acreditacion, canje o reversion para garantizar idempotencia y evitar movimientos duplicados.
 - [ ] Conservar trazabilidad entre el movimiento Vincu, el pedido, el item de pizza y el creador beneficiado.
 - [ ] No editar ni eliminar movimientos acreditados; registrar una operacion de reversion relacionada cuando corresponda.
@@ -691,6 +731,49 @@ Objetivo: permitir que clientes verificados ofrezcan sus pizzas en una carta pro
   - Registrar primero el movimiento pendiente en Cosa Nostra.
   - Enviarlo a Vincu mediante el componente de integracion.
   - Confirmar localmente la respuesta de Vincu.
+
+### Hoja de ruta de implementacion posterior a la vinculacion
+
+#### 1. Recompensas y canjes dentro de Cosa Nostra
+
+- [ ] Mostrar en `Mi Vincu` el catalogo de recompensas disponibles y sus condiciones.
+- [ ] Permitir seleccionar una recompensa y reservar sus puntos desde el carrito o checkout.
+- [ ] Confirmar el canje cuando el pedido quede confirmado bajo la regla operativa definida.
+- [ ] Liberar automaticamente la reserva si el pedido no se confirma, vence o se cancela antes de aplicar el beneficio.
+- [ ] Reintegrar o revertir el canje ante cancelaciones posteriores cuando corresponda.
+- [ ] Mostrar al cliente estados claros: disponible, reservando, reservada, aplicada, liberada, vencida o fallida.
+
+#### 2. Puntos automáticos por pedidos
+
+- [ ] Definir de forma independiente los puntos del comprador y los puntos del creador vendedor.
+- [ ] Calcular los puntos al crear el pedido, pero acreditarlos solamente cuando el pedido este pagado y entregado.
+- [ ] Enviar la acreditacion a Vincu con un `operationId` deterministico asociado al pedido, beneficiario y tipo de incentivo.
+- [ ] Registrar una reversion idempotente si el pedido se cancela, devuelve o resulta fraudulento despues de la acreditacion.
+- [ ] No bloquear la operacion del pedido cuando Vincu este temporalmente indisponible; dejar la operacion pendiente para reintento.
+
+#### 3. Carta vendible y activacion del creador
+
+- [ ] Implementar la solicitud de activacion del creador vendedor con DNI, CE o RUC, datos de contacto, mayoria de edad, medio de pago y aceptacion de terminos.
+- [ ] Crear la carta comercial `/cartas/:slug`, separada del perfil social `/creadores/:slug`.
+- [ ] Permitir decidir por cada pizza si se publica en comunidad, se agrega a la carta, se hace ambas cosas o se mantiene privada.
+- [ ] Mantener moderacion y validacion de preparabilidad antes de habilitar una pizza para venta.
+- [ ] Crear el panel del creador con ventas validas, puntos, comisiones pendientes, disponibles y pagadas.
+
+#### 4. Comisiones configurables
+
+- [ ] Crear configuracion administrativa del porcentaje de comision general y sus excepciones por creador, nivel o campania; usar 6% solo como valor inicial.
+- [ ] Calcular la comision sobre pizzas elegibles pagadas despues de descuentos y excluir bebidas, delivery, propinas, recargos y productos de otros creadores.
+- [ ] Guardar en cada item del pedido la atribucion al creador, importe elegible y copia de la regla aplicada.
+- [ ] Crear el libro mayor de comisiones con estados pendiente, aprobada, liquidada, anulada y revertida.
+- [ ] Incorporar en Admin la revision de solicitudes, activacion o suspension de cartas, reglas, ajustes y liquidaciones.
+
+#### 5. Seguridad, conciliacion y observabilidad
+
+- [ ] Detectar conflictos entre correo y telefono antes de vincular y ofrecer un flujo de revision o soporte.
+- [ ] Registrar auditoria sin secretos ni datos personales innecesarios para vinculaciones, acreditaciones, reversiones, reservas y canjes.
+- [ ] Crear una vista administrativa de operaciones Vincu pendientes o fallidas con reintento seguro.
+- [ ] Conciliar periodicamente pedidos elegibles de Cosa Nostra contra movimientos oficiales de Vincu.
+- [ ] Agregar pruebas integrales para cliente nuevo, cliente existente, rechazo de consentimiento, conflicto de identidad, doble callback, doble acreditacion, cancelacion y caida temporal de Vincu.
 
 ### Reglas configurables de puntos Vincu
 

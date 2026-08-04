@@ -1,5 +1,4 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getAddress } from '../../services/apiGeocoding';
 
 function getPosition() {
   return new Promise(function (resolve, reject) {
@@ -14,10 +13,7 @@ export const fetchAddress = createAsyncThunk('user/fetchAddress', async () => {
     longitude: positionObj.coords.longitude,
   };
 
-  const addressObj = await getAddress(position);
-  const address = `${addressObj?.locality}, ${addressObj?.city} ${addressObj?.postcode}, ${addressObj?.countryName}`;
-
-  return { position, address };
+  return { position };
 });
 
 const initialState = {
@@ -45,7 +41,6 @@ const userSlice = createSlice({
       })
       .addCase(fetchAddress.fulfilled, (state, action) => {
         state.position = action.payload.position;
-        state.address = action.payload.address;
         state.status = 'idle';
       })
       .addCase(fetchAddress.rejected, (state, action) => {

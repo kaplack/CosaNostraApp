@@ -95,6 +95,11 @@ function Order() {
   const isPaymentPendingReview = paymentMethod !== 'cash' && paymentStatus === 'pending_review';
   const whatsappText = encodeURIComponent(buildWhatsAppConfirmationMessage(order));
   const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE_LINK}?text=${whatsappText}`;
+  const menuItems = Array.isArray(fetcher.data)
+    ? fetcher.data
+    : Array.isArray(fetcher.data?.menu)
+      ? fetcher.data.menu
+      : [];
 
   async function handleCopyOrderId() {
     try {
@@ -201,7 +206,7 @@ function Order() {
         </div>
         <ul className="grid gap-3">
           {cart.map((item) => {
-            const menuItem = fetcher.data?.find((it) => it.id === (item.sourcePizzaId || item.pizzaId));
+            const menuItem = menuItems.find((it) => it.id === (item.sourcePizzaId || item.pizzaId));
             return <OrderItem item={item} key={item.pizzaId} isLoadingIngredients={fetcher.state === 'loading'} ingredients={menuItem?.ingredients} />;
           })}
         </ul>

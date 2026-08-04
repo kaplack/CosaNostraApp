@@ -8,7 +8,6 @@ import {
   updateMyAddress,
 } from '../../services/apiCustomerAddresses';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
-import { getAddress } from '../../services/apiGeocoding';
 
 const emptyForm = {
   label: '',
@@ -63,23 +62,9 @@ function AddressModal({ address, status, error, onSave, onClose }) {
       const longitude = Number(coords.longitude.toFixed(6));
       const mapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
 
-      let suggestedAddress = '';
-      try {
-        const location = await getAddress({ latitude, longitude });
-        suggestedAddress = [
-          location.locality || location.city,
-          location.principalSubdivision,
-          location.postcode,
-          location.countryName,
-        ].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join(', ');
-      } catch {
-        // The coordinates are still useful when reverse geocoding is unavailable.
-      }
-
       setForm((current) => ({
         ...current,
         position: mapUrl,
-        address: suggestedAddress || current.address,
       }));
       setLocationStatus('success');
     } catch (locationFailure) {
@@ -113,13 +98,15 @@ function AddressModal({ address, status, error, onSave, onClose }) {
               <input name="label" value={form.label} onChange={handleChange} placeholder="Casa, trabajo, etc." required className="mt-2 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm font-semibold normal-case" />
             </label>
             <label className="text-xs font-black uppercase">
-              Link de mapa
+              Ubicacion exacta en Maps
               <input name="position" value={form.position} onChange={handleChange} type="url" placeholder="https://maps.google.com/..." className="mt-2 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm font-semibold normal-case" />
+              <span className="mt-2 block text-[10px] font-semibold normal-case text-stone-500">Puede ser distinta de tu ubicacion actual si el pedido es para otra persona.</span>
             </label>
           </div>
           <label className="mt-4 block text-xs font-black uppercase">
             Dirección
-            <input name="address" value={form.address} onChange={handleChange} required className="mt-2 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm font-semibold normal-case" />
+            <input name="address" value={form.address} onChange={handleChange} placeholder="Calle, numero, distrito y referencia" required className="mt-2 w-full border-2 border-stone-950 bg-white px-3 py-3 text-sm font-semibold normal-case" />
+            <span className="mt-2 block text-[10px] font-semibold normal-case text-stone-500">Escribe una direccion completa que el repartidor pueda reconocer.</span>
           </label>
           <label className="mt-4 flex items-center gap-2 text-xs font-bold">
             <input type="checkbox" name="isDefault" checked={form.isDefault} onChange={handleChange} className="h-5 w-5 accent-[#f9bd16]" />

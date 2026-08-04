@@ -160,21 +160,28 @@ function AdminLayout() {
       if (context.state !== 'running') return false;
 
       const startAt = context.currentTime + 0.05;
+      const compressor = context.createDynamicsCompressor();
+      compressor.threshold.value = -12;
+      compressor.knee.value = 10;
+      compressor.ratio.value = 8;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.25;
+      compressor.connect(context.destination);
 
-      [659.25, 783.99, 987.77, 783.99].forEach((frequency, index) => {
+      [739.99, 987.77, 739.99, 987.77, 739.99, 1174.66].forEach((frequency, index) => {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
-        const noteStart = startAt + index * 0.2;
+        const noteStart = startAt + index * 0.16;
 
-        oscillator.type = 'sine';
+        oscillator.type = 'square';
         oscillator.frequency.value = frequency;
         gain.gain.setValueAtTime(0.0001, noteStart);
-        gain.gain.exponentialRampToValueAtTime(0.45, noteStart + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.32);
+        gain.gain.exponentialRampToValueAtTime(0.38, noteStart + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.26);
         oscillator.connect(gain);
-        gain.connect(context.destination);
+        gain.connect(compressor);
         oscillator.start(noteStart);
-        oscillator.stop(noteStart + 0.34);
+        oscillator.stop(noteStart + 0.28);
       });
 
       return true;

@@ -35,6 +35,19 @@ export function canTransitionOrderStatus(currentStatus, nextStatus) {
   return ORDER_STATUS_TRANSITIONS[currentStatus]?.includes(nextStatus) || false;
 }
 
+export function canTransitionPaymentStatus(order, nextPaymentStatus) {
+  if (order.paymentStatus === nextPaymentStatus) return false;
+
+  if (order.paymentMethod === 'cash') {
+    return order.paymentStatus === 'pending' &&
+      nextPaymentStatus === 'verified' &&
+      ['preparing', 'on_the_way', 'delivered'].includes(order.status);
+  }
+
+  return order.paymentStatus === 'pending_review' &&
+    ['verified', 'rejected'].includes(nextPaymentStatus);
+}
+
 export async function listAdminOrders(req, res, next) {
   try {
     const { status, date, priority, paymentStatus } = req.query;
@@ -107,6 +120,13 @@ export async function updateAdminPaymentStatus(req, res, next) {
 
     if (!PAYMENT_STATUSES.includes(paymentStatus)) {
       throw badRequest('Estado de pago invalido');
+    }
+
+    const currentOrder = await findOrderById(req.params.id.toUpperCase());
+    if (!currentOrder) throw notFound(`Pedido ${req.params.id} no encontrado`);
+
+    if (!canTransitionPaymentStatus(currentOrder, paymentStatus)) {
+      throw badRequest('No se puede realizar ese cambio de pago en el estado actual');
     }
 
     const order = await setPaymentStatus(req.params.id.toUpperCase(), paymentStatus);
