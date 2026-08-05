@@ -211,7 +211,7 @@ Decisiones base:
   - Perfil y direcciones integrados.
   - Logout.
 - [x] Footer publico.
-- [ ] Agregar un boton de WhatsApp en el footer.
+- [x] Agregar un boton de WhatsApp en el footer.
 - [x] Carta con CTA hacia constructor.
 - [x] Usar `/carta` como ruta publica principal y redirigir enlaces antiguos de `/menu`.
 
@@ -265,7 +265,7 @@ Objetivo: dejar la app lista para pruebas con pedidos reales supervisados.
     - Mantener una sola fila con menu, logo centrado y carrito.
     - Integrar cuenta, seguimiento y logout dentro del menu desplegable.
     - Evitar duplicar el acceso `Pedido` cuando el buscador por codigo ya esta visible.
-  - [ ] Builder mobile.
+  - [x] Builder mobile, validado recurrentemente en un celular real.
   - [ ] Checkout mobile.
   - [x] Admin pedidos en pantalla pequena.
 - [ ] Redisenar la experiencia mobile-first del constructor:
@@ -563,14 +563,16 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - [x] Carta: encabezado, selector de tamano, tarjetas y responsive.
     - Usar filas horizontales compactas para las pizzas en movil.
     - Permitir ampliar la fotografia de una pizza en un modal accesible.
-  - [ ] Builder.
+  - [x] Builder.
     - [x] Primera interfaz compacta mobile-first implementada.
-    - [ ] Validar jerarquia, alturas y comodidad de los controles en un celular real.
+    - [x] Validar jerarquia, alturas y comodidad de los controles en un celular real.
     - [x] Terminar de aplicar el estilo grafico del builder en desktop y pantallas grandes.
   - [x] Carrito y checkout: estilo visual y validacion responsive.
   - [x] Confirmacion y seguimiento de pedido: estilo visual y validacion responsive.
   - [x] Login y registro de clientes: nuevo estilo visual, formularios accesibles e implementacion responsive.
-  - [ ] Validar visualmente login y registro en escritorio y celular.
+  - [ ] Validar visualmente login y registro:
+    - [ ] Escritorio.
+    - [x] Celular real, validado recurrentemente durante el desarrollo.
 
 ## Fase Cartas de creadores y ventas
 

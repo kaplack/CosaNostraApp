@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import { FaWhatsapp } from 'react-icons/fa';
+
+const WHATSAPP_URL = 'https://wa.me/51901686547?text=Hola%20Cosa%20Nostra%2C%20quisiera%20hacer%20una%20consulta.';
 
 function Footer() {
   return (
@@ -41,7 +44,16 @@ function Footer() {
           <div className="space-y-2 text-stone-400">
             <p>Delivery y recojo previa coordinacion.</p>
             <p>Pagos con efectivo, Yape o Plin.</p>
-            <p>WhatsApp disponible en cada pedido.</p>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex items-center gap-2 border-2 border-white bg-green-500 px-4 py-2.5 text-xs font-black uppercase text-white shadow-[3px_3px_0_#f9bd16] transition hover:-translate-y-0.5 hover:bg-green-600"
+              aria-label="Escribir a Cosa Nostra por WhatsApp al 901 686 547"
+            >
+              <FaWhatsapp className="text-lg" />
+              901 686 547
+            </a>
           </div>
         </div>
       </div>
