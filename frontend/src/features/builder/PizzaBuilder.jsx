@@ -692,35 +692,35 @@ function PizzaBuilder() {
 
   function renderSummaryCard() {
     return (
-      <div className="mx-auto mt-5 max-w-[620px] rounded-md border border-stone-200 p-4">
+      <div className="cn-paper mx-auto mt-5 max-w-[620px] border-[3px] border-stone-950 bg-[#fff8e8] p-5 shadow-[6px_6px_0_#111312]">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-stone-500">Precio estimado</p>
-            <p className="text-2xl font-semibold">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#d7261e]">Precio estimado</p>
+            <p className="cn-display text-4xl uppercase italic leading-none">
               {formatCurrency(estimatedPrice)}
             </p>
           </div>
-          <p className="max-w-[190px] text-right text-xs text-stone-500">
+          <p className="max-w-[230px] border-l-2 border-stone-950 pl-4 text-right text-[11px] font-semibold leading-relaxed text-stone-600">
             La pizza personalizada siempre es completa; las mitades solo cambian
             donde van los insumos.
           </p>
         </div>
 
-        <ul className="mt-4 divide-y divide-stone-100 text-sm">
+        <ul className="mt-4 max-h-44 divide-y-2 divide-stone-300 overflow-y-auto border-y-[3px] border-stone-950 text-sm">
           {selectedItems.map((item) => (
             <li
               key={`${item.ingredientId}-${item.area}`}
-              className="flex justify-between gap-4 py-2"
+              className="flex justify-between gap-4 px-1 py-2.5"
             >
               <span className="min-w-0">
-                <span className="block font-semibold">
+                <span className="block font-black uppercase">
                   {item.ingredient.name} · {recipeSelectionLabel(item.ingredient.category, item.portions)} - {formatArea(item.area)}
                 </span>
                 <span className="block text-xs text-stone-500">
                   {item.ingredient.category === 'base' ? 'Masa incluida' : 'Porción elegida'}
                 </span>
               </span>
-              <span className="shrink-0 font-medium">
+              <span className="shrink-0 font-black">
                 {formatCurrency(
                   item.ingredient.pricePerPortion *
                     item.portions *
@@ -732,10 +732,10 @@ function PizzaBuilder() {
         </ul>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button type="small" onClick={handleAddCustomPizzaToCart}>
-            Agregar al carrito
-          </Button>
-          <button type="button" onClick={() => setIsSaveModalOpen(true)} className="grid h-10 w-10 place-items-center border-2 border-stone-950 bg-[#f9bd16] text-lg shadow-[2px_2px_0_#111312]" aria-label="Guardar esta pizza" title="Guardar esta pizza">
+          <button type="button" onClick={handleAddCustomPizzaToCart} className="inline-flex min-h-11 items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-5 py-2 text-xs font-black uppercase text-white shadow-[3px_3px_0_#111312] transition hover:-translate-y-0.5">
+            <FiShoppingCart /> Agregar al carrito
+          </button>
+          <button type="button" onClick={() => setIsSaveModalOpen(true)} className="grid h-11 w-11 place-items-center border-[3px] border-stone-950 bg-[#f9bd16] text-lg shadow-[3px_3px_0_#111312] transition hover:-translate-y-0.5" aria-label="Guardar esta pizza" title="Guardar esta pizza">
             <FiSave />
           </button>
           {cartMessage && (
@@ -953,21 +953,31 @@ function PizzaBuilder() {
         </div>
       </section>
 
-      <div className="hidden px-4 py-6 lg:block">
-        <div className="mb-6">
-          <h1 className="cn-display text-5xl uppercase italic">Crea tu pizza</h1>
-          <p className="text-sm text-stone-500">Arma tu pizza, elige tus porciones y agrégala al carrito.</p>
-        </div>
+      <div className="cn-paper hidden min-h-[calc(100vh-64px)] border-x-[3px] border-stone-950 lg:block">
+        <header className="relative overflow-hidden border-b-[4px] border-stone-950 bg-[#f9bd16] px-8 py-6 xl:px-12">
+          <div className="absolute -right-10 -top-16 h-52 w-52 rotate-12 border-[18px] border-[#1779a8]/30" />
+          <div className="relative flex items-end justify-between gap-8">
+            <div>
+              <p className="mb-1 text-[11px] font-black uppercase tracking-[0.22em] text-[#d7261e]">Laboratorio Cosa Nostra · Paso a paso</p>
+              <h1 className="cn-display text-6xl uppercase italic leading-none xl:text-7xl">Crea tu pizza</h1>
+              <p className="mt-2 max-w-xl text-sm font-semibold">Elige el tamaño, define el área y suma tus ingredientes favoritos.</p>
+            </div>
+            <div className="shrink-0 border-[3px] border-stone-950 bg-[#fff8e8] px-5 py-3 text-right shadow-[5px_5px_0_#111312]">
+              <p className="text-[10px] font-black uppercase tracking-[0.15em] text-stone-500">Tu pizza ahora</p>
+              <p className="cn-display text-4xl uppercase italic leading-none text-[#d7261e]">{formatCurrency(estimatedPrice)}</p>
+            </div>
+          </div>
+        </header>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
+        <div className="grid gap-8 px-8 py-8 xl:grid-cols-[minmax(390px,0.82fr)_minmax(560px,1.18fr)] xl:px-12">
         <section className="space-y-5">
-          <div className="rounded-md border border-stone-200 p-3 sm:p-4">
-            <h2 className="mb-3 font-semibold">Tamano</h2>
+          <div className="border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[4px_4px_0_#111312]">
+            <div className="mb-4 flex items-center gap-3 border-b-2 border-stone-950 pb-3"><span className="grid h-7 w-7 place-items-center bg-[#d7261e] text-xs font-black text-white">1</span><h2 className="text-xs font-black uppercase tracking-[0.14em]">Elige el tamaño</h2></div>
             <div className="grid gap-2 sm:grid-cols-2">
               {sizes.map((size) => (
                 <label
                   key={size.id}
-                  className="min-w-0 rounded-md border border-stone-200 px-3 py-3 text-sm"
+                  className={`min-w-0 cursor-pointer border-2 border-stone-950 px-3 py-3 text-sm transition hover:-translate-y-0.5 ${selectedSizeId === String(size.id) ? 'bg-stone-950 text-white shadow-[3px_3px_0_#f9bd16]' : 'bg-white'}`}
                 >
                   <span className="flex items-start gap-2">
                     <input
@@ -976,11 +986,11 @@ function PizzaBuilder() {
                       value={size.id}
                       checked={selectedSizeId === String(size.id)}
                       onChange={(e) => setSelectedSizeId(e.target.value)}
-                      className="mt-0.5 h-5 w-5 flex-none accent-yellow-400"
+                      className="mt-0.5 h-5 w-5 flex-none accent-[#f9bd16]"
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{size.name}</span>
-                    <span className="text-xs text-stone-500">
+                    <span className={`text-xs ${selectedSizeId === String(size.id) ? 'text-[#f9bd16]' : 'text-stone-500'}`}>
                       {size.diameterCm} cm / {size.slices} tajadas
                     </span>
                     </span>
@@ -990,18 +1000,18 @@ function PizzaBuilder() {
             </div>
           </div>
 
-          <div className="rounded-md border border-stone-200 p-3 sm:p-4">
-            <h2 className="mb-3 font-semibold">Area</h2>
+          <div className="border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[4px_4px_0_#111312]">
+            <div className="mb-4 flex items-center gap-3 border-b-2 border-stone-950 pb-3"><span className="grid h-7 w-7 place-items-center bg-[#1779a8] text-xs font-black text-white">2</span><div><h2 className="text-xs font-black uppercase tracking-[0.14em]">Define el área</h2><p className="text-[10px] font-semibold text-stone-500">Puedes combinar ingredientes por mitades.</p></div></div>
             <div className="grid gap-2 sm:grid-cols-3">
               {areas.map(([value, label]) => (
                 <button
                   type="button"
                   key={value}
                   onClick={() => setSelectedArea(value)}
-                  className={`min-w-0 rounded-full border px-2 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${
+                  className={`min-w-0 border-2 border-stone-950 px-2 py-2 text-xs font-black uppercase transition sm:px-4 ${
                     selectedArea === value
-                      ? 'border-yellow-400 bg-yellow-400 text-stone-900'
-                      : 'border-stone-200 bg-white text-stone-600'
+                      ? 'bg-[#f9bd16] text-stone-950 shadow-[2px_2px_0_#111312]'
+                      : 'bg-white text-stone-600 hover:bg-stone-100'
                   }`}
                 >
                   {label}
@@ -1010,25 +1020,25 @@ function PizzaBuilder() {
             </div>
           </div>
 
-          <div className="rounded-md border border-stone-200 p-3 sm:p-4">
-            <h2 className="mb-3 font-semibold">Insumos</h2>
+          <div className="border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[4px_4px_0_#111312]">
+            <div className="mb-4 flex items-center gap-3 border-b-2 border-stone-950 pb-3"><span className="grid h-7 w-7 place-items-center bg-[#d7261e] text-xs font-black text-white">3</span><div><h2 className="text-xs font-black uppercase tracking-[0.14em]">Agrega ingredientes</h2><p className="text-[10px] font-semibold text-stone-500">Ajusta cada porción con + y −.</p></div></div>
             <div className="mb-4 flex flex-wrap gap-2">
               {ingredientCategories.filter(([value]) => value !== 'base' || !hasSingleBase).map(([value, label]) => (
                 <button
                   type="button"
                   key={value}
                   onClick={() => setSelectedCategory(value)}
-                  className={`rounded-full border px-3 py-2 text-xs font-semibold ${
+                  className={`border-2 border-stone-950 px-3 py-2 text-[10px] font-black uppercase transition ${
                     selectedCategory === value
-                      ? 'border-stone-900 bg-stone-900 text-yellow-300'
-                      : 'border-stone-200 bg-white text-stone-600'
+                      ? 'bg-stone-950 text-[#f9bd16]'
+                      : 'bg-white text-stone-600 hover:bg-[#f9bd16]'
                   }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div className="space-y-3">
+            <div className="max-h-[420px] space-y-1 overflow-y-auto pr-1">
               {visibleIngredients.map((ingredient) => {
                 const area = ingredient.supportsPartialArea ? selectedArea : 'whole';
                 const selection = selections[selectionKey(ingredient.id, area)];
@@ -1037,20 +1047,20 @@ function PizzaBuilder() {
                 return (
                   <div
                     key={ingredient.id}
-                    className="flex items-center justify-between gap-4 border-b border-stone-100 pb-3"
+                    className={`flex items-center justify-between gap-4 border-b-2 border-stone-200 px-2 py-2.5 ${portions ? 'bg-[#f9bd16]/15' : ''}`}
                   >
                     <div className="flex items-center gap-3">
                       {ingredientSelectorImage(ingredient) ? (
                         <img
                           src={ingredientSelectorImage(ingredient)}
                           alt={ingredient.name}
-                          className="h-10 w-10 rounded bg-stone-100 object-contain"
+                          className="h-11 w-11 border-2 border-stone-950 bg-white object-contain"
                         />
                       ) : (
-                        <div className="h-10 w-10 rounded bg-stone-100" />
+                        <div className="h-11 w-11 border-2 border-stone-950 bg-white" />
                       )}
                       <div>
-                        <p className="font-semibold">{ingredient.name}</p>
+                        <p className="text-sm font-black uppercase">{ingredient.name}</p>
                         <p className="text-xs text-stone-500">
                           {recipeSelectionLabel(ingredient.category, portions)}
                           {ingredient.supportsPartialArea
@@ -1063,25 +1073,28 @@ function PizzaBuilder() {
                       <button
                         type="button"
                         onClick={() => changePortions(ingredient, -1)}
-                        className="h-8 w-8 rounded-full border border-stone-200 font-semibold"
+                        disabled={portions === 0}
+                        aria-label={`Quitar ${ingredient.name}`}
+                        className="grid h-9 w-9 place-items-center rounded-full border-2 border-stone-950 bg-white font-black disabled:opacity-30"
                       >
-                        -
+                        <FiMinus />
                       </button>
                       <span className="min-w-12 text-center text-xs font-semibold">{recipeSelectionLabel(ingredient.category, portions)}</span>
                       <button
                         type="button"
                         onClick={() => changePortions(ingredient, 1)}
                         disabled={portions >= maxSelectablePortions(ingredient)}
-                        className="h-8 w-8 rounded-full bg-yellow-400 font-semibold"
+                        aria-label={`Agregar ${ingredient.name}`}
+                        className="grid h-9 w-9 place-items-center rounded-full border-2 border-stone-950 bg-[#d7261e] font-black text-white disabled:opacity-30"
                       >
-                        +
+                        <FiPlus />
                       </button>
                     </div>
                   </div>
                 );
               })}
               {visibleIngredients.length === 0 && (
-                <p className="rounded-md bg-stone-100 p-3 text-sm text-stone-500">
+                <p className="border-2 border-dashed border-stone-400 bg-white p-3 text-sm font-semibold text-stone-500">
                   No hay insumos disponibles en esta categoria.
                 </p>
               )}
@@ -1090,8 +1103,14 @@ function PizzaBuilder() {
 
         </section>
 
-        <section className="sticky top-6 self-start">
-          {renderPizzaCanvas()}
+        <section className="sticky top-5 self-start">
+          <div className="relative overflow-hidden border-[4px] border-stone-950 bg-[#1779a8] p-6 shadow-[8px_8px_0_#111312]">
+            <div className="absolute -right-8 -top-8 h-32 w-32 rotate-12 border-[14px] border-[#f9bd16]/50" />
+            <div className="relative mx-auto max-w-[590px]">
+              {renderPizzaCanvas('max-w-[590px]', true, true)}
+            </div>
+            <p className="relative mt-3 text-center text-[10px] font-black uppercase tracking-[0.16em] text-white">Área activa: <span className="text-[#f9bd16]">{formatArea(selectedArea)}</span> · también puedes tocar la pizza</p>
+          </div>
           {renderSummaryCard()}
         </section>
         </div>

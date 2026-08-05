@@ -566,7 +566,7 @@ Objetivo: dar a Cosa Nostra una identidad reconocible de pizzeria artesanal con 
   - [ ] Builder.
     - [x] Primera interfaz compacta mobile-first implementada.
     - [ ] Validar jerarquia, alturas y comodidad de los controles en un celular real.
-    - [ ] Terminar de aplicar el estilo grafico del builder en desktop y pantallas grandes.
+    - [x] Terminar de aplicar el estilo grafico del builder en desktop y pantallas grandes.
   - [x] Carrito y checkout: estilo visual y validacion responsive.
   - [x] Confirmacion y seguimiento de pedido: estilo visual y validacion responsive.
   - [x] Login y registro de clientes: nuevo estilo visual, formularios accesibles e implementacion responsive.
