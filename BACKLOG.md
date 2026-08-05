@@ -213,6 +213,7 @@ Decisiones base:
 - [x] Footer publico.
 - [ ] Agregar un boton de WhatsApp en el footer.
 - [x] Carta con CTA hacia constructor.
+- [x] Usar `/carta` como ruta publica principal y redirigir enlaces antiguos de `/menu`.
 
 ### 6. Categorias y evolucion de la carta
 

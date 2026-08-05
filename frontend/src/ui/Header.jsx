@@ -74,7 +74,7 @@ function Header() {
             <NavLink to="/builder" className="border-2 border-stone-950 bg-stone-950 px-4 py-2 text-xs font-black uppercase tracking-wide text-yellow-300 shadow-[3px_3px_0_#d7261e] transition hover:-translate-y-0.5">
               Crea tu pizza
             </NavLink>
-            <NavLink to="/menu" className={navClass}>Carta</NavLink>
+            <NavLink to="/carta" className={navClass}>Carta</NavLink>
             <NavLink to="/comunidad" className={navClass}>Comunidad</NavLink>
           </nav>
 
@@ -92,7 +92,7 @@ function Header() {
             <NavLink to="/builder" className="border-2 border-stone-950 bg-stone-950 px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-yellow-300">
               Crea tu pizza
             </NavLink>
-            <NavLink to="/menu" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Carta</NavLink>
+            <NavLink to="/carta" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Carta</NavLink>
             <NavLink to="/comunidad" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Comunidad</NavLink>
             <CustomerNav variant="mobileMenu" onNavigate={() => setIsMenuOpen(false)} />
           </nav>

@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { FiCheck, FiCopy, FiDownload, FiShare2, FiX } from 'react-icons/fi';
 
 function getMenuUrl() {
-  return new URL('/menu', window.location.origin).toString();
+  return new URL('/carta', window.location.origin).toString();
 }
 
 function ShareMenuModal({ admin = false, onClose }) {

@@ -66,11 +66,12 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       {
-        path: '/menu',
+        path: '/carta',
         element: <Menu />,
         loader: menuLoader,
         errorElement: <Error />,
       },
+      { path: '/menu', loader: () => redirect('/carta') },
       { path: '/cart', element: <Cart /> },
       { path: '/builder', element: <PizzaBuilder /> },
       {

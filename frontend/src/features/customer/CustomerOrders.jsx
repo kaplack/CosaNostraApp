@@ -110,7 +110,7 @@ function CustomerOrders() {
       {orders.length === 0 ? (
         <div className="border-[3px] border-stone-950 bg-[#fff8e8] p-6 shadow-[5px_5px_0_#111312]">
           <p className="text-sm text-stone-600">Aún no tienes pedidos guardados.</p>
-          <Link to="/menu" className="mt-4 inline-block border-2 border-stone-950 bg-[#f9bd16] px-4 py-3 text-xs font-black uppercase">Ver carta</Link>
+          <Link to="/carta" className="mt-4 inline-block border-2 border-stone-950 bg-[#f9bd16] px-4 py-3 text-xs font-black uppercase">Ver carta</Link>
         </div>
       ) : (
         <div className="grid gap-4">

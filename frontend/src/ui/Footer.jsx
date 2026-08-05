@@ -27,7 +27,7 @@ function Footer() {
             <Link to="/builder" className="hover:text-yellow-300">
               Crea tu pizza
             </Link>
-            <Link to="/menu" className="hover:text-yellow-300">
+            <Link to="/carta" className="hover:text-yellow-300">
               Carta
             </Link>
             <Link to="/order/track" className="hover:text-yellow-300">

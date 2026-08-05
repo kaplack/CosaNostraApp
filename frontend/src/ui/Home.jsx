@@ -78,7 +78,7 @@ function Home() {
                 Crear mi pizza <FiArrowRight className="text-xl" />
               </Link>
               <Link
-                to="/menu"
+                to="/carta"
                 className="inline-flex items-center border-[3px] border-stone-950 bg-[#fff8e8] px-6 py-3 text-sm font-black uppercase transition hover:bg-white"
               >
                 Ver carta
@@ -106,7 +106,7 @@ function Home() {
               </h2>
             </div>
             <Link
-              to="/menu"
+              to="/carta"
               className="inline-flex items-center gap-2 border-2 border-stone-950 bg-[#f9bd16] px-4 py-2 text-sm font-black uppercase shadow-[3px_3px_0_#111312] hover:bg-yellow-300"
             >
               Ver menú completo <FiArrowRight />
@@ -147,7 +147,7 @@ function Home() {
                       {formatCurrency(pizza.unitPrice)}
                     </p>
                     <Link
-                      to="/menu"
+                      to="/carta"
                       className="inline-flex items-center gap-2 border-2 border-stone-950 bg-[#d7261e] px-3 py-2 text-xs font-black uppercase text-white shadow-[2px_2px_0_#111312]"
                     >
                       Ver en carta <FiShoppingCart />

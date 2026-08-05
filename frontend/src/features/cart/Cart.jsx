@@ -17,7 +17,7 @@ function Cart() {
 
   return (
     <div className="cn-paper min-h-full border-x-[3px] border-stone-950 px-4 py-8 sm:px-8 lg:px-12">
-      <Link to="/menu" className="inline-flex items-center gap-2 text-xs font-black uppercase hover:text-[#d7261e]">
+      <Link to="/carta" className="inline-flex items-center gap-2 text-xs font-black uppercase hover:text-[#d7261e]">
         <FiArrowLeft /> Volver a la carta
       </Link>
 
