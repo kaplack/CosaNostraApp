@@ -524,9 +524,13 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 
 ## Fase Ofertas y marketing
 
-- [ ] Ofertas administrables.
-- [ ] Ofertas visibles en home.
-- [ ] Ofertas con fecha de inicio/fin.
+- [x] Ofertas administrables desde un gestor unico con tabla/cards, acciones por icono y modal.
+- [x] Soportar combos configurables con grupos de eleccion y precio fijo.
+- [x] Soportar Batalla de pizzas con precio por participante y resultados privados en Admin.
+- [x] Ofertas visibles en Home y ruta publica compartible `/promociones`; Carta mantiene un acceso discreto a promociones.
+- [x] Cartelera semanal en `/promociones`, con selector por dia, ofertas vigentes destacadas y proximas ofertas atenuadas.
+- [x] Ofertas con fecha de inicio/fin, dias de semana y horario en zona Lima.
+- [x] Revalidar en backend la disponibilidad, seleccion y precio de una promocion al crear el pedido.
 - [ ] QR desde admin:
   - Carta/menu.
   - Crea tu pizza.

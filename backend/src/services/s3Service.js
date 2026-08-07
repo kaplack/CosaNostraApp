@@ -93,6 +93,15 @@ export async function uploadPizzaImage({ pizzaId, file }) {
   return key;
 }
 
+export async function uploadPromotionImage({ promotionId, file }) {
+  assertValidImage(file);
+  if (!isS3Configured()) { const err = new Error('S3 no esta configurado'); err.statusCode = 500; throw err; }
+  const extension = extensionByMimeType[file.mimetype];
+  const key = `${env.awsS3PizzaPrefix}/promotions/${promotionId}-${randomUUID()}.${extension}`;
+  await sendS3(new PutObjectCommand({ Bucket: env.awsS3Bucket, Key: key, Body: file.buffer, ContentType: file.mimetype }), key);
+  return key;
+}
+
 export async function uploadPaymentProof({ orderId, file }) {
   assertValidImage(file);
 

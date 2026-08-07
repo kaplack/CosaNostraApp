@@ -37,6 +37,8 @@ import AdminPizzaSizes, {
 import AdminIngredients, {
   loader as adminIngredientsLoader,
 } from './features/admin/AdminIngredients';
+import AdminPromotions, { loader as adminPromotionsLoader } from './features/admin/AdminPromotions';
+import Promotions from './features/promotions/Promotions';
 import CustomerLogin, {
   action as customerLoginAction,
 } from './features/customer/CustomerLogin';
@@ -74,6 +76,7 @@ const router = createBrowserRouter([
       { path: '/menu', loader: () => redirect('/carta') },
       { path: '/cart', element: <Cart /> },
       { path: '/builder', element: <PizzaBuilder /> },
+      { path: '/promociones', element: <Promotions /> },
       {
         path: '/comunidad',
         element: <Community />,
@@ -200,6 +203,11 @@ const router = createBrowserRouter([
         path: 'community',
         element: <AdminCommunity />,
         loader: adminCommunityLoader,
+      },
+      {
+        path: 'promotions',
+        element: <AdminPromotions />,
+        loader: adminPromotionsLoader,
       },
     ],
   },

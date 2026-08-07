@@ -9,6 +9,7 @@ import { SavedCustomPizza } from './savedCustomPizzaModel.js';
 import { User } from './userModel.js';
 import { PizzaComment, PizzaLike } from './communitySocialModel.js';
 import { CustomerVincuLink, VincuLinkAttempt } from './vincuModel.js';
+import { Promotion } from './promotionModel.js';
 
 MenuCategory.hasMany(MenuItem, { foreignKey: 'categoryId', as: 'menuItems' });
 MenuItem.belongsTo(MenuCategory, { foreignKey: 'categoryId', as: 'category' });
@@ -33,4 +34,5 @@ export {
   PizzaLike,
   CustomerVincuLink,
   VincuLinkAttempt,
+  Promotion,
 };

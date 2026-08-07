@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { archiveAdminPromotion, createAdminPromotion, listAdminPromotions, updateAdminPromotion, uploadAdminPromotionImage } from '../controllers/promotionController.js';
+import { requireAuth, requireRole } from '../middleware/requireAuth.js';
+import { uploadImage } from '../middleware/upload.js';
+const router = Router();
+router.use(requireAuth, requireRole('admin'));
+router.get('/', listAdminPromotions);
+router.post('/', createAdminPromotion);
+router.post('/:id/image', uploadImage.single('image'), uploadAdminPromotionImage);
+router.patch('/:id', updateAdminPromotion);
+router.delete('/:id', archiveAdminPromotion);
+export default router;

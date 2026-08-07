@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiArrowLeft, FiArrowRight, FiShare2 } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiShare2, FiTag } from 'react-icons/fi';
 import { Link, useLoaderData } from 'react-router-dom';
 import { getBuilderPizzaSizes, getMenu, getMenuCategories } from '../../services/apiRestaurant';
 import MenuItem from './MenuItem';
@@ -164,6 +164,9 @@ function Menu() {
             <p className="mt-4 max-w-xl text-sm font-semibold leading-6 text-stone-700 sm:text-base">Elige una pizza de la casa, selecciona el tamaño y nosotros nos encargamos del resto.</p>
           </div>
           <div className="relative z-10 flex flex-wrap gap-3">
+            <Link to="/promociones" className="inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-5 py-3 text-sm font-black uppercase text-white shadow-[4px_4px_0_#111312] transition hover:-translate-y-1">
+              <FiTag className="text-lg" /> Ver promociones
+            </Link>
             <button type="button" onClick={() => setIsShareOpen(true)} className="inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#fff8e8] px-5 py-3 text-sm font-black uppercase shadow-[4px_4px_0_#111312] transition hover:-translate-y-1">
               <FiShare2 className="text-lg" /> Compartir carta
             </button>

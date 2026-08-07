@@ -42,6 +42,12 @@ function buildWhatsAppConfirmationMessage(order) {
   order.cart.forEach((item) => {
     lines.push(`- ${item.quantity}x ${item.name} - ${formatCurrency(item.totalPrice)}`);
 
+    if (item.promotionSelections?.length) {
+      item.promotionSelections.forEach((selection) => {
+        lines.push(`  · ${selection.name}${selection.presentation ? ` (${selection.presentation})` : ''}`);
+      });
+    }
+
     if (item.customRecipe) {
       lines.push(
         `  Tamano: ${item.customRecipe.size.name} (${item.customRecipe.size.diameterCm} cm)`,

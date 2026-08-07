@@ -8,6 +8,7 @@ import {
   setOrderPriority,
 } from '../models/orderModel.js';
 import { findPaymentSetting } from '../models/paymentSettingModel.js';
+import { findPromotionById } from '../models/promotionModel.js';
 import { deleteObject, uploadPaymentProof } from '../services/s3Service.js';
 import {
   calculateOrderPrice,
@@ -46,9 +47,14 @@ function validateCart(cart) {
           typeof item.pizzaId === 'string' &&
           item.pizzaId.startsWith('menu-') &&
           Number.isInteger(Number(item.sourcePizzaId)));
+      const hasPromotionIdentity =
+        !item.isCustom &&
+        typeof item.pizzaId === 'string' &&
+        item.pizzaId.startsWith('promotion-') &&
+        Number.isInteger(Number(item.promotionId));
 
       return (
-        hasMenuIdentity &&
+        (hasMenuIdentity || hasPromotionIdentity) &&
         item.name &&
         Number(item.quantity) > 0 &&
         Number(item.unitPrice) >= 0 &&
@@ -56,6 +62,27 @@ function validateCart(cart) {
       );
     })
   );
+}
+
+async function validatePromotionPrices(cart) {
+  return Promise.all(cart.map(async (item) => {
+    if (!item.promotionId) return item;
+    const promotion = await findPromotionById(item.promotionId);
+    if (!promotion?.isAvailable) throw badRequest(`La promoción ${item.name} ya no está disponible`);
+    let unitPrice;
+    if (promotion.type === 'combo') {
+      const groups = promotion.content?.groups || [];
+      const selections = item.promotionSelections || [];
+      const valid = groups.length > 0 && groups.every((group, index) => group.productIds.map(Number).includes(Number(selections[index]?.id)));
+      if (!valid) throw badRequest('La selección de la promoción no es válida');
+      unitPrice = Number(promotion.fixedPrice);
+    } else {
+      const entry = (promotion.content?.entries || []).find((candidate) => Number(candidate.productId) === Number(item.sourcePizzaId));
+      if (!entry) throw badRequest('El producto no participa en esta promoción');
+      unitPrice = Number(entry.price);
+    }
+    return { ...item, name: promotion.type === 'combo' ? promotion.name : item.name, unitPrice, totalPrice: unitPrice * Number(item.quantity) };
+  }));
 }
 
 function isDigitalPaymentReady(setting) {
@@ -106,7 +133,8 @@ export async function createOrder(req, res, next) {
       }
     }
 
-    const orderPrice = calculateOrderPrice(cart);
+    const validatedCart = await validatePromotionPrices(cart);
+    const orderPrice = calculateOrderPrice(validatedCart);
     const priorityPrice = calculatePriorityPrice(orderPrice, priority);
     const totalPrice = orderPrice + priorityPrice;
     const parsedCashAmount =
@@ -126,7 +154,7 @@ export async function createOrder(req, res, next) {
       address,
       position,
       priority,
-      cart,
+      cart: validatedCart,
       estimatedDelivery: estimatedDeliveryDate(),
       orderPrice,
       priorityPrice,

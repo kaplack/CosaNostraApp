@@ -5,6 +5,7 @@ import { getMenu } from '../services/apiRestaurant';
 import { formatCurrency } from '../utils/helpers';
 import { getCommunityPizzas } from '../services/apiCommunity';
 import CommunityPizzaCard from '../features/community/CommunityPizzaCard';
+import PromotionShowcase from '../features/promotions/PromotionShowcase';
 
 function PizzaPreview() {
   return (
@@ -196,20 +197,9 @@ function Home() {
         </section>
       )}
 
-      <section className="grid border-t-[5px] border-stone-950 md:grid-cols-2">
-        <div className="relative overflow-hidden bg-[#1779a8] p-8 text-stone-100 md:p-12 lg:p-16">
-          <div className="absolute -right-8 -top-8 h-44 w-44 rounded-full border-[18px] border-[#f9bd16] opacity-40" />
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#f9bd16]">
-            Muy pronto
-          </p>
-          <h2 className="cn-display mt-2 text-5xl uppercase italic drop-shadow-[4px_4px_0_#111312]">
-            Combos y promos
-          </h2>
-          <p className="mt-3 max-w-md text-sm font-semibold leading-6 text-white">
-            Estamos preparando ofertas para compartir. Mientras tanto, la carta
-            y el constructor ya están listos para recibir tu pedido.
-          </p>
-        </div>
+      <PromotionShowcase limit={2} compact />
+
+      <section className="grid border-t-[5px] border-stone-950">
         <div className="relative bg-stone-950 p-8 text-white md:p-12 lg:p-16">
           <p className="text-xs font-black uppercase tracking-[0.2em] text-[#d7261e]">
             Fácil y rápido

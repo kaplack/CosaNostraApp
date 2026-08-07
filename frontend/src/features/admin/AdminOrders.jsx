@@ -71,7 +71,9 @@ function mapUrl(order) {
 }
 
 function orderItemSummary(item) {
-  return `${item.quantity}x ${item.customRecipe ? 'Pizza personalizada' : item.name}`;
+  const base = `${item.quantity}x ${item.customRecipe ? 'Pizza personalizada' : item.name}`;
+  if (!item.promotionSelections?.length) return base;
+  return `${base}: ${item.promotionSelections.map((selection) => `${selection.name}${selection.presentation ? ` ${selection.presentation}` : ''}`).join(' + ')}`;
 }
 
 function IconAction({ label, onClick, disabled = false, tone = 'neutral', children }) {
@@ -109,6 +111,30 @@ function markOrderAsViewed(orderId) {
 }
 
 function OrderLineItem({ item }) {
+  if (item.promotionSelections?.length) {
+    return (
+      <li className="py-3 text-sm">
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-3">
+          <div className="flex justify-between gap-4">
+            <p className="font-semibold"><strong>{item.quantity}x</strong> {item.name}</p>
+            <p className="shrink-0 font-semibold">{formatCurrency(item.totalPrice)}</p>
+          </div>
+          <div className="mt-3 border-t border-amber-200 pt-3">
+            <p className="mb-2 text-xs font-semibold uppercase text-stone-500">Incluye</p>
+            <ul className="space-y-1.5">
+              {item.promotionSelections.map((selection, index) => (
+                <li key={`${selection.id}-${index}`} className="flex items-center gap-2 font-semibold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  {selection.name}{selection.presentation ? ` · ${selection.presentation}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   if (!item.customRecipe) {
     return (
       <li className="flex justify-between gap-4 py-3 text-sm">
