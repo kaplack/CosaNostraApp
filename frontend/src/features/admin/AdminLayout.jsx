@@ -22,6 +22,7 @@ import {
   FiUsers,
   FiVolume2,
   FiVolumeX,
+  FiClock,
 } from 'react-icons/fi';
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
 import { getAdminOrders } from '../../services/apiAdminOrders';
@@ -40,6 +41,7 @@ const navigationItems = [
   { to: '/admin/ingredients', label: 'Insumos', icon: FiBox },
   { to: '/admin/sizes', label: 'Tamaños', icon: FiMaximize },
   { to: '/admin/payments', label: 'Pagos', icon: FiCreditCard },
+  { to: '/admin/schedule', label: 'Horario', icon: FiClock },
   { to: '/admin/community', label: 'Comunidad', icon: FiUsers },
 ];
 

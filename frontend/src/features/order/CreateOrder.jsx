@@ -15,6 +15,8 @@ import EmptyCart from '../cart/EmptyCart';
 import store from '../../store';
 import { formatCurrency } from '../../utils/helpers';
 import { fetchAddress } from '../user/userSlice';
+import { FaWhatsapp } from 'react-icons/fa';
+import { getRestaurantSettings } from '../../services/apiRestaurantSettings';
 
 const isValidPhone = (str) =>
   /^\+?\d{1,4}?[-.\s]?\(?\d{1,3}?\)?[-.\s]?\d{1,4}[-.\s]?\d{1,4}[-.\s]?\d{1,9}$/.test(
@@ -28,6 +30,28 @@ const digitalPaymentLabels = {
 
 const MANUAL_ADDRESS = 'manual';
 
+function minutes(time) {
+  const [hours, minute] = time.split(':').map(Number);
+  return hours * 60 + minute;
+}
+
+function isRestaurantOpen(settings, date = new Date()) {
+  if (!settings) return true;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: settings.timezone || 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(date);
+  const current = Number(parts.find((part) => part.type === 'hour')?.value) * 60
+    + Number(parts.find((part) => part.type === 'minute')?.value);
+  const opening = minutes(settings.openingTime);
+  const closing = minutes(settings.closingTime);
+  return opening <= closing ? current >= opening && current < closing : current >= opening || current < closing;
+}
+
+function displayTime(value) {
+  const [hour, minute] = value.split(':').map(Number);
+  return new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour, minute));
+}
+
 function CreateOrder() {
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [paymentSettings, setPaymentSettings] = useState([]);
@@ -40,6 +64,7 @@ function CreateOrder() {
   const [saveAddress, setSaveAddress] = useState(false);
   const [newAddressLabel, setNewAddressLabel] = useState('');
   const [cashAmount, setCashAmount] = useState('');
+  const [restaurantSettings, setRestaurantSettings] = useState(null);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const isSubmitting = navigation.state === 'submitting';
@@ -57,6 +82,14 @@ function CreateOrder() {
   const cart = useSelector(getCart);
   const totalCartPrice = useSelector(getTotalCartPrice);
   const totalPrice = totalCartPrice;
+  const isOpen = isRestaurantOpen(restaurantSettings);
+  const consultationUrl = restaurantSettings ? `https://wa.me/${restaurantSettings.whatsappPhone}?text=${encodeURIComponent([
+    '*SOLICITUD FUERA DE HORARIO - COSA NOSTRA*', '',
+    `Quisiera consultar disponibilidad fuera del horario habitual (${displayTime(restaurantSettings.openingTime)} a ${displayTime(restaurantSettings.closingTime)}).`,
+    ...cart.map((item) => `- ${item.quantity}x ${item.name}`),
+    `Total estimado: ${formatCurrency(totalPrice)}`, '',
+    'Entiendo que esta solicitud esta sujeta a confirmacion de Cosa Nostra.',
+  ].join('\n'))}` : '#';
   const parsedCashAmount = Number(cashAmount);
   const changeAmount =
     paymentMethod === 'cash' && Number.isFinite(parsedCashAmount)
@@ -72,6 +105,10 @@ function CreateOrder() {
       label: setting.displayName || digitalPaymentLabels[setting.method],
     })),
   ];
+
+  useEffect(function () {
+    getRestaurantSettings().then(setRestaurantSettings).catch(() => setRestaurantSettings(null));
+  }, []);
 
   useEffect(function () {
     async function loadPaymentSettings() {
@@ -178,6 +215,12 @@ function CreateOrder() {
       </div>
 
       <Form method="POST" encType="multipart/form-data" className="mx-auto max-w-4xl [&_.input]:rounded-none [&_.input]:border-2 [&_.input]:border-stone-950 [&_.input]:bg-[#fff8e8] [&_.input]:shadow-[2px_2px_0_#111312] [&_label]:font-bold">
+        {restaurantSettings && !isOpen && (
+          <div className="mb-7 border-[3px] border-stone-950 bg-amber-100 p-5 shadow-[4px_4px_0_#111312]">
+            <p className="font-black uppercase">Ahora estamos fuera del horario habitual</p>
+            <p className="mt-2 text-sm font-semibold">Atendemos de {displayTime(restaurantSettings.openingTime)} a {displayTime(restaurantSettings.closingTime)}. Podemos evaluar tu pedido de manera excepcional por WhatsApp.</p>
+          </div>
+        )}
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="sm:basis-40">Nombre</label>
           <input
@@ -410,11 +453,11 @@ function CreateOrder() {
 
         <div className="flex justify-end">
           <input type="hidden" name="cart" value={JSON.stringify(cart)} />
-          <button disabled={isSubmitting || isLoadingAddress} type="submit" className="cn-shadow border-[3px] border-stone-950 bg-[#f9bd16] px-6 py-4 text-sm font-black uppercase transition hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-60">
+          {isOpen ? <button disabled={isSubmitting || isLoadingAddress} type="submit" className="cn-shadow border-[3px] border-stone-950 bg-[#f9bd16] px-6 py-4 text-sm font-black uppercase transition hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-60">
             {isSubmitting
               ? 'Procesando el pedido'
               : `Ordenar ahora por ${formatCurrency(totalPrice)}`}
-          </button>
+          </button> : <a href={consultationUrl} target="_blank" rel="noreferrer" className="cn-shadow inline-flex items-center gap-2 border-[3px] border-stone-950 bg-green-500 px-6 py-4 text-sm font-black uppercase text-white transition hover:-translate-y-1"><FaWhatsapp /> Consultar disponibilidad por WhatsApp</a>}
         </div>
       </Form>
     </div>

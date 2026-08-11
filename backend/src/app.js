@@ -22,6 +22,8 @@ import adminCommunityRoutes from './routes/adminCommunityRoutes.js';
 import vincuRoutes from './routes/vincuRoutes.js';
 import promotionRoutes from './routes/promotionRoutes.js';
 import adminPromotionRoutes from './routes/adminPromotionRoutes.js';
+import restaurantSettingRoutes from './routes/restaurantSettingRoutes.js';
+import adminRestaurantSettingRoutes from './routes/adminRestaurantSettingRoutes.js';
 
 const app = express();
 
@@ -41,6 +43,7 @@ app.use('/api/builder', builderRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/promotions', promotionRoutes);
+app.use('/api/restaurant-settings', restaurantSettingRoutes);
 app.use('/api/customer/addresses', customerAddressRoutes);
 app.use('/api/customer/pizzas', savedCustomPizzaRoutes);
 app.use('/api/integrations/vincu', vincuRoutes);
@@ -51,6 +54,7 @@ app.use('/api/admin/pizza-sizes', adminPizzaSizeRoutes);
 app.use('/api/admin/ingredients', adminIngredientRoutes);
 app.use('/api/admin/community', adminCommunityRoutes);
 app.use('/api/admin/promotions', adminPromotionRoutes);
+app.use('/api/admin/restaurant-settings', adminRestaurantSettingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

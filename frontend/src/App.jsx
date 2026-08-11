@@ -60,6 +60,7 @@ import CreatorProfile, { loader as creatorProfileLoader } from './features/commu
 import Community, { loader as communityLoader } from './features/community/Community';
 import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
 import CustomerVincu, { loader as customerVincuLoader } from './features/customer/CustomerVincu';
+import AdminSchedule, { loader as adminScheduleLoader } from './features/admin/AdminSchedule';
 
 const router = createBrowserRouter([
   {
@@ -188,6 +189,11 @@ const router = createBrowserRouter([
         path: 'payments',
         element: <AdminPayments />,
         loader: adminPaymentsLoader,
+      },
+      {
+        path: 'schedule',
+        element: <AdminSchedule />,
+        loader: adminScheduleLoader,
       },
       {
         path: 'sizes',

@@ -9,6 +9,7 @@ import {
 } from '../models/orderModel.js';
 import { findPaymentSetting } from '../models/paymentSettingModel.js';
 import { findPromotionById } from '../models/promotionModel.js';
+import { getRestaurantSetting } from '../models/restaurantSettingModel.js';
 import { deleteObject, uploadPaymentProof } from '../services/s3Service.js';
 import {
   calculateOrderPrice,
@@ -27,6 +28,27 @@ function notFound(message) {
   const err = new Error(message);
   err.statusCode = 404;
   return err;
+}
+
+function timeToMinutes(value) {
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function isWithinBusinessHours(setting, date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: setting.timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const current = Number(parts.find((part) => part.type === 'hour')?.value) * 60
+    + Number(parts.find((part) => part.type === 'minute')?.value);
+  const opening = timeToMinutes(setting.openingTime);
+  const closing = timeToMinutes(setting.closingTime);
+  return opening <= closing
+    ? current >= opening && current < closing
+    : current >= opening || current < closing;
 }
 
 function validateCart(cart) {
@@ -106,6 +128,10 @@ export async function getOrder(req, res, next) {
 
 export async function createOrder(req, res, next) {
   try {
+    const restaurantSetting = await getRestaurantSetting();
+    if (!isWithinBusinessHours(restaurantSetting)) {
+      throw badRequest('Estamos fuera del horario habitual. Consulta disponibilidad por WhatsApp.');
+    }
     const {
       customer,
       phone,
