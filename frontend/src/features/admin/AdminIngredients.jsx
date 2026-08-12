@@ -18,6 +18,7 @@ const categories = [
   ['cheese', 'Queso'],
   ['protein', 'Proteina'],
   ['vegetable', 'Vegetal'],
+  ['fruit', 'Fruta'],
   ['extra', 'Extra'],
 ];
 const units = ['gr', 'ml', 'unit'];

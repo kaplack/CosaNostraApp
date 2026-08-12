@@ -15,6 +15,7 @@ import {
 import {
   GiCarrot,
   GiCheeseWedge,
+  GiFruitBowl,
   GiFullPizza,
   GiHerbsBundle,
   GiSteak,
@@ -44,6 +45,7 @@ const ingredientCategories = [
   ['cheese', 'Quesos'],
   ['protein', 'Proteinas'],
   ['vegetable', 'Vegetales'],
+  ['fruit', 'Frutas'],
   ['extra', 'Extras'],
 ];
 const mobileCategoryIcons = {
@@ -52,6 +54,7 @@ const mobileCategoryIcons = {
   cheese: GiCheeseWedge,
   protein: GiSteak,
   vegetable: GiCarrot,
+  fruit: GiFruitBowl,
   extra: GiHerbsBundle,
 };
 const TOPPING_MIN_RADIUS = 4;
@@ -165,6 +168,7 @@ function minSeparationPercent(ingredient, sizePercent) {
   const factors = {
     protein: 0.82,
     vegetable: 0.58,
+    fruit: 0.65,
     cheese: 0,
     extra: 0.5,
   };

@@ -8,6 +8,7 @@ export const INGREDIENT_CATEGORIES = [
   'cheese',
   'protein',
   'vegetable',
+  'fruit',
   'extra',
 ];
 export const INGREDIENT_UNITS = ['gr', 'ml', 'unit'];
