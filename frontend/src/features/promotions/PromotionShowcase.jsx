@@ -49,9 +49,20 @@ function availabilityLabel(promotion, today) {
 
 function PromotionPicker({ promotion, products, onClose }) {
   const dispatch = useDispatch();
-  const [choices, setChoices] = useState({});
   const groups =
     promotion.type === 'combo' ? promotion.content?.groups || [] : [];
+  const [choices, setChoices] = useState(() =>
+    Object.fromEntries(
+      groups.flatMap((group, index) => {
+        const validProductIds = group.productIds.filter((id) =>
+          products.some((product) => product.id === Number(id)),
+        );
+        return validProductIds.length === 1
+          ? [[index, Number(validProductIds[0])]]
+          : [];
+      }),
+    ),
+  );
   const complete =
     groups.length > 0 && groups.every((_, index) => choices[index]);
   function addCombo() {
@@ -80,17 +91,17 @@ function PromotionPicker({ promotion, products, onClose }) {
   }
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Elegir ${promotion.name}`}
       onClick={onClose}
     >
       <div
-        className="cn-paper w-full max-w-xl border-[4px] border-stone-950 bg-[#fff8e8] p-5 shadow-[8px_8px_0_#d7261e]"
+        className="cn-paper flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden border-[4px] border-stone-950 bg-[#fff8e8] shadow-[6px_6px_0_#d7261e] sm:max-h-[calc(100dvh-2rem)] sm:shadow-[8px_8px_0_#d7261e]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b-2 border-stone-950 p-4 sm:border-b-0 sm:p-5 sm:pb-0">
           <div>
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#d7261e]">
               Combo configurable
@@ -108,48 +119,88 @@ function PromotionPicker({ promotion, products, onClose }) {
             <FiX />
           </button>
         </div>
-        <div className="mt-5 space-y-5">
-          {groups.map((group, groupIndex) => (
-            <fieldset key={`${group.name}-${groupIndex}`}>
-              <legend className="mb-2 text-xs font-black uppercase">
-                {group.name}
-              </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {group.productIds.map((id) => {
-                  const product = products.find(
-                    (item) => item.id === Number(id),
-                  );
-                  if (!product) return null;
-                  const selected = Number(choices[groupIndex]) === product.id;
-                  return (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          <div className="space-y-4 sm:space-y-5">
+            {groups.map((group, groupIndex) => {
+              const groupProducts = group.productIds
+                .map((id) => products.find((item) => item.id === Number(id)))
+                .filter(Boolean);
+              return (
+                <fieldset key={`${group.name}-${groupIndex}`}>
+                  <legend className="mb-2 text-xs font-black uppercase">
+                    {group.name}
+                  </legend>
+                  {groupProducts.length === 1 ? (
                     <button
                       type="button"
-                      key={id}
-                      onClick={() =>
+                      className="flex w-full items-center justify-between border-2 border-stone-950 bg-[#f9bd16] px-3 py-3 text-left text-xs font-black uppercase sm:hidden"
+                      aria-label={`${groupProducts[0].name}, incluido`}
+                    >
+                      <span>
+                        {groupProducts[0].name}
+                        {groupProducts[0].presentation
+                          ? ` · ${groupProducts[0].presentation}`
+                          : ''}
+                      </span>
+                      <FiCheck />
+                    </button>
+                  ) : (
+                    <select
+                      value={choices[groupIndex] || ''}
+                      onChange={(event) =>
                         setChoices((current) => ({
                           ...current,
-                          [groupIndex]: product.id,
+                          [groupIndex]: Number(event.target.value),
                         }))
                       }
-                      className={`flex items-center justify-between border-2 border-stone-950 px-3 py-3 text-left text-xs font-black uppercase ${selected ? 'bg-[#f9bd16]' : 'bg-white'}`}
+                      className="w-full border-2 border-stone-950 bg-white px-3 py-3 text-xs font-black uppercase sm:hidden"
+                      aria-label={group.name}
                     >
-                      {product.name}
-                      {selected && <FiCheck />}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
+                      <option value="">Selecciona una opción</option>
+                      {groupProducts.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.name}
+                          {product.presentation ? ` · ${product.presentation}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <div className="hidden gap-2 sm:grid sm:grid-cols-2">
+                    {groupProducts.map((product) => {
+                      const selected = Number(choices[groupIndex]) === product.id;
+                      return (
+                        <button
+                          type="button"
+                          key={product.id}
+                          onClick={() =>
+                            setChoices((current) => ({
+                              ...current,
+                              [groupIndex]: product.id,
+                            }))
+                          }
+                          className={`flex items-center justify-between border-2 border-stone-950 px-3 py-3 text-left text-xs font-black uppercase ${selected ? 'bg-[#f9bd16]' : 'bg-white'}`}
+                        >
+                          {product.name}
+                          {selected && <FiCheck />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              );
+            })}
+          </div>
         </div>
-        <button
-          type="button"
-          disabled={!complete}
-          onClick={addCombo}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-5 py-3 text-xs font-black uppercase text-white shadow-[3px_3px_0_#111312] disabled:opacity-40"
-        >
-          <FiShoppingCart /> Agregar por {formatCurrency(promotion.fixedPrice)}
-        </button>
+        <div className="shrink-0 border-t-2 border-stone-950 bg-[#fff8e8] p-4 sm:border-t-0 sm:p-5 sm:pt-0">
+          <button
+            type="button"
+            disabled={!complete}
+            onClick={addCombo}
+            className="inline-flex w-full items-center justify-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-5 py-3 text-xs font-black uppercase text-white shadow-[3px_3px_0_#111312] disabled:opacity-40"
+          >
+            <FiShoppingCart /> Agregar por {formatCurrency(promotion.fixedPrice)}
+          </button>
+        </div>
       </div>
     </div>
   );

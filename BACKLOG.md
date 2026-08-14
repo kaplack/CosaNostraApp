@@ -55,6 +55,24 @@ Decisiones base:
   - Abrir el WhatsApp oficial de Cosa Nostra con el resumen completo.
   - Mantener la web como fuente oficial del pedido.
   - No bloquear el pedido si el cliente no completa el envio en WhatsApp.
+- [x] Configurar el horario habitual de atencion desde Admin:
+  - Crear una configuracion unica con hora de apertura, hora de cierre, zona horaria de Lima y WhatsApp oficial.
+  - Usar inicialmente el horario de 7:00 p. m. a 11:00 p. m.
+  - Permitir editar apertura, cierre y WhatsApp desde la seccion `Horario`.
+  - Publicar la configuracion mediante API y persistirla en `restaurant_settings`.
+  - Incluir una migracion SQL compatible con Neon.
+- [x] Controlar pedidos inmediatos fuera del horario habitual:
+  - Mantener el flujo regular cuando el negocio esta abierto.
+  - Mostrar un aviso en checkout cuando el negocio esta cerrado.
+  - Reemplazar el envio normal por `Consultar disponibilidad por WhatsApp`.
+  - Enviar productos, total estimado y aviso de que la solicitud esta sujeta a confirmacion.
+  - Validar tambien en backend para impedir que se creen pedidos normales fuera del horario.
+- [ ] Incorporar pedidos programados cuando el piloto confirme suficiente demanda:
+  - Permitir elegir `Lo antes posible` o una fecha y hora especificas.
+  - Considerar normal un pedido programado dentro del horario habitual.
+  - Permitir solicitudes especiales fuera del horario con al menos 3 horas de anticipacion.
+  - Mantener solicitudes especiales sujetas a confirmacion por WhatsApp y sin cobro digital anticipado.
+  - Guardar fecha/hora solicitada y distinguir pedidos programados en Admin, seguimiento e historial.
 
 ### 2. Clientes
 
@@ -171,6 +189,7 @@ Decisiones base:
   - Precio por porcion.
   - Maximo por pizza.
   - Disponible/activo.
+- [x] Incorporar la categoria de insumos `Fruta` en Admin, backend y constructor.
 - [x] Visuales de insumos:
   - `visualMode`: capa o disperso.
   - `spritesPerPortion`.
@@ -189,6 +208,7 @@ Decisiones base:
 - [x] Separacion minima por categoria:
   - Proteina fuerte.
   - Vegetal media.
+  - Fruta media.
   - Queso baja o sin colision.
 - [x] Precio estimado.
 - [x] Peso/cantidad total por ingrediente.
@@ -212,6 +232,8 @@ Decisiones base:
   - Logout.
 - [x] Footer publico.
 - [x] Agregar un boton de WhatsApp en el footer.
+- [x] Mostrar en el footer el horario y WhatsApp configurados desde Admin.
+- [x] Agregar una franja inferior con credito y enlace `Powered by alanburga.com`.
 - [x] Carta con CTA hacia constructor.
 - [x] Usar `/carta` como ruta publica principal y redirigir enlaces antiguos de `/menu`.
 
@@ -526,6 +548,9 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
 
 - [x] Ofertas administrables desde un gestor unico con tabla/cards, acciones por icono y modal.
 - [x] Soportar combos configurables con grupos de eleccion y precio fijo.
+  - Permitir definir por promocion la cantidad de pizzas y bebidas requeridas.
+  - Mantener las promociones existentes con una seleccion por grupo.
+  - Generar una eleccion independiente por unidad y permitir repetir productos habilitados.
 - [x] Soportar Batalla de pizzas con precio por participante y resultados privados en Admin.
 - [x] Ofertas visibles en Home y ruta publica compartible `/promociones`; Carta mantiene un acceso discreto a promociones.
 - [x] Cartelera semanal en `/promociones`, con selector por dia, ofertas vigentes destacadas y proximas ofertas atenuadas.
