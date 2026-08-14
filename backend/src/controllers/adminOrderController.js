@@ -6,6 +6,7 @@ import {
   setOrderStatus,
   setPaymentStatus,
 } from '../models/orderModel.js';
+import { syncOrderPointsSafely } from '../services/vincuPointsSyncService.js';
 
 function badRequest(message) {
   const err = new Error(message);
@@ -108,6 +109,8 @@ export async function updateAdminOrderStatus(req, res, next) {
     const order = await setOrderStatus(req.params.id.toUpperCase(), status);
     if (!order) throw notFound(`Pedido ${req.params.id} no encontrado`);
 
+    await syncOrderPointsSafely(order.id);
+
     res.json({ status: 'success', data: order });
   } catch (err) {
     next(err);
@@ -131,6 +134,8 @@ export async function updateAdminPaymentStatus(req, res, next) {
 
     const order = await setPaymentStatus(req.params.id.toUpperCase(), paymentStatus);
     if (!order) throw notFound(`Pedido ${req.params.id} no encontrado`);
+
+    await syncOrderPointsSafely(order.id);
 
     res.json({ status: 'success', data: order });
   } catch (err) {

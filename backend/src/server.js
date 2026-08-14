@@ -2,6 +2,7 @@ import app from './app.js';
 import { sequelize } from './config/db.js';
 import { env } from './config/env.js';
 import { seedInitialData } from './config/seed.js';
+import { startVincuPointsRetryJob, stopVincuPointsRetryJob } from './jobs/vincuPointsRetryJob.js';
 import './models/index.js';
 
 let server;
@@ -18,6 +19,7 @@ try {
   server = app.listen(env.port, () => {
     console.log(`Cosa Nostra API listening on http://localhost:${env.port}`);
   });
+  startVincuPointsRetryJob();
 } catch (err) {
   console.error('Failed to start Cosa Nostra API');
   console.error(err);
@@ -26,6 +28,7 @@ try {
 }
 
 async function shutdown() {
+  stopVincuPointsRetryJob();
   if (!server) {
     await sequelize.close();
     process.exit(0);

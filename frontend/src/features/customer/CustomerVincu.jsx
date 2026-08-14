@@ -130,7 +130,7 @@ function CustomerVincu() {
         <Link to="/account/orders" className="inline-flex items-center gap-2 text-xs font-black uppercase text-[#1779a8] underline"><FiArrowLeft /> Mi cuenta</Link>
         <div className="mt-3">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-[#7c3aed]">Programa de puntos</p>
-          <h1 className="cn-display mt-1 text-5xl uppercase italic leading-none">Mi Vincu</h1>
+          <h1 className="cn-display mt-1 text-5xl uppercase italic leading-none">Mis puntos</h1>
           <p className="mt-2 max-w-2xl text-sm font-semibold text-stone-500">Conecta tu cuenta para consultar tu saldo oficial y tus movimientos sin salir de Cosa Nostra.</p>
         </div>
 

@@ -60,6 +60,7 @@ async function getAccessToken({ forceRefresh = false } = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params,
+    signal: AbortSignal.timeout(env.vincuRequestTimeoutMs),
   });
   const body = await parseResponse(res);
   cachedToken = body.access_token;
@@ -71,6 +72,7 @@ async function partnerRequest(path, options = {}, retryAuth = true) {
   const token = await getAccessToken();
   const res = await fetch(`${env.vincuApiUrl}${path}`, {
     ...options,
+    signal: options.signal || AbortSignal.timeout(env.vincuRequestTimeoutMs),
     headers: {
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -170,4 +172,12 @@ export function getTransactions(linkId, { cursor, limit = 25 } = {}) {
   const params = new URLSearchParams({ limit: String(limit) });
   if (cursor) params.set('cursor', cursor);
   return partnerRequest(`/links/${encodeURIComponent(linkId)}/transactions?${params}`);
+}
+
+export function createPurchase(payload, idempotencyKey) {
+  return partnerRequest('/purchases', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  });
 }

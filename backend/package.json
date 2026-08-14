@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "db:sync": "node src/scripts/syncDatabase.js"
+    "db:sync": "node src/scripts/syncDatabase.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1087.0",

@@ -31,6 +31,8 @@ export const env = {
   vincuPrivateKeyBase64: process.env.VINCU_PRIVATE_KEY_BASE64 || '',
   vincuCallbackUrl: process.env.VINCU_CALLBACK_URL || '',
   vincuFrontendReturnUrl: process.env.VINCU_FRONTEND_RETURN_URL || '',
+  vincuRequestTimeoutMs: Number(process.env.VINCU_REQUEST_TIMEOUT_MS || 8000),
+  vincuRetryIntervalMs: Number(process.env.VINCU_RETRY_INTERVAL_MS || 60000),
   vincuScopes: (process.env.VINCU_SCOPES || 'balance:read transactions:read')
     .split(/\s+/)
     .filter(Boolean),

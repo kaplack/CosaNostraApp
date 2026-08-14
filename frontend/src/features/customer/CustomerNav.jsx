@@ -89,7 +89,7 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
             <FiUser aria-hidden="true" /> Perfil y direcciones
           </Link>
           <Link to="/account/vincu" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
-            <FiAward aria-hidden="true" /> Mi Vincu
+            <FiAward aria-hidden="true" /> Mis puntos
           </Link>
           <button
             type="button"
@@ -173,7 +173,7 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
                 className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
               >
                 <FiAward aria-hidden="true" />
-                Mi Vincu
+                Mis puntos
               </Link>
             </div>
           </div>

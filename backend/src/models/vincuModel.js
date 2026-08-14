@@ -37,3 +37,37 @@ export const VincuLinkAttempt = sequelize.define(
     indexes: [{ fields: ['customer_id'] }, { fields: ['expires_at'] }],
   }
 );
+
+export const VincuPointsOperation = sequelize.define(
+  'VincuPointsOperation',
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    orderId: { type: DataTypes.TEXT, allowNull: false, unique: true, field: 'order_id' },
+    customerId: { type: DataTypes.INTEGER, allowNull: false, field: 'customer_id' },
+    vincuLinkId: { type: DataTypes.UUID, allowNull: false, field: 'vincu_link_id' },
+    idempotencyKey: { type: DataTypes.TEXT, allowNull: false, unique: true, field: 'idempotency_key' },
+    amount: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
+    status: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      defaultValue: 'pending',
+      validate: { isIn: [['pending', 'processing', 'succeeded', 'failed']] },
+    },
+    remoteOperationId: { type: DataTypes.UUID, allowNull: true, field: 'remote_operation_id' },
+    pointsAwarded: { type: DataTypes.INTEGER, allowNull: true, field: 'points_awarded' },
+    ruleApplied: { type: DataTypes.JSONB, allowNull: true, field: 'rule_applied' },
+    attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    lastErrorCode: { type: DataTypes.TEXT, allowNull: true, field: 'last_error_code' },
+    lastErrorMessage: { type: DataTypes.TEXT, allowNull: true, field: 'last_error_message' },
+    nextRetryAt: { type: DataTypes.DATE, allowNull: true, field: 'next_retry_at' },
+    completedAt: { type: DataTypes.DATE, allowNull: true, field: 'completed_at' },
+  },
+  {
+    tableName: 'vincu_points_operations',
+    underscored: true,
+    indexes: [
+      { fields: ['customer_id'] },
+      { fields: ['status', 'next_retry_at'] },
+    ],
+  }
+);
