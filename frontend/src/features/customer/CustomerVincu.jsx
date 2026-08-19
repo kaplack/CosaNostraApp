@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { FiArrowLeft, FiExternalLink, FiLink, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
+import { FiArrowLeft, FiExternalLink, FiGift, FiLink, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 import { Link, redirect, useSearchParams } from 'react-router-dom';
 import { getCurrentCustomer } from '../../services/apiCustomerAuth';
 import {
+  announceVincuStatus,
   beginVincuLink,
   disconnectVincu,
   getVincuBalance,
@@ -54,6 +55,7 @@ function CustomerVincu() {
       setStatus('loading');
       const nextConnection = await getVincuStatus();
       setConnection(nextConnection);
+      announceVincuStatus(nextConnection.connected);
       if (nextConnection.connected) {
         const [nextBalance, nextTransactions] = await Promise.all([
           getVincuBalance(),
@@ -157,6 +159,7 @@ function CustomerVincu() {
             </section>
 
             <div className="mt-5 flex flex-wrap gap-3">
+              <Link to="/account/catalogo" className="inline-flex items-center gap-2 border-2 border-stone-950 bg-[#f9bd16] px-4 py-2 text-xs font-black uppercase"><FiGift /> Ver catálogo</Link>
               <button type="button" onClick={refresh} disabled={status === 'refreshing'} className="inline-flex items-center gap-2 border-2 border-stone-950 bg-white px-4 py-2 text-xs font-black uppercase"><FiRefreshCw /> Actualizar</button>
               <button type="button" onClick={disconnect} disabled={status === 'disconnecting'} className="inline-flex items-center gap-2 border-2 border-stone-950 bg-white px-4 py-2 text-xs font-black uppercase text-[#d7261e]"><FiTrash2 /> Desconectar</button>
             </div>

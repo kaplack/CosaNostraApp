@@ -10,6 +10,7 @@ import {
   exchangeLinkAuthorization,
   getBalance,
   getLink,
+  getRewards,
   getTransactions,
   hashState,
   isVincuConfigured,
@@ -166,6 +167,18 @@ export async function vincuTransactions(req, res, next) {
     if (!link) throw badRequest('Tu cuenta no esta conectada con Vincu');
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
     const result = await getTransactions(link.vincuLinkId, { cursor: req.query.cursor, limit });
+    res.json({ status: 'success', data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function vincuRewards(req, res, next) {
+  try {
+    const link = await activeLinkFor(req.user.id);
+    if (!link) throw badRequest('Tu cuenta no esta conectada con Vincu');
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+    const result = await getRewards(link.vincuLinkId, { cursor: req.query.cursor, limit });
     res.json({ status: 'success', data: result });
   } catch (err) {
     next(err);

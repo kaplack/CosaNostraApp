@@ -60,6 +60,7 @@ import CreatorProfile, { loader as creatorProfileLoader } from './features/commu
 import Community, { loader as communityLoader } from './features/community/Community';
 import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
 import CustomerVincu, { loader as customerVincuLoader } from './features/customer/CustomerVincu';
+import CustomerVincuCatalog, { loader as customerVincuCatalogLoader } from './features/customer/CustomerVincuCatalog';
 import AdminSchedule, { loader as adminScheduleLoader } from './features/admin/AdminSchedule';
 
 const router = createBrowserRouter([
@@ -148,6 +149,12 @@ const router = createBrowserRouter([
         path: '/account/vincu',
         element: <CustomerVincu />,
         loader: customerVincuLoader,
+        errorElement: <Error />,
+      },
+      {
+        path: '/account/catalogo',
+        element: <CustomerVincuCatalog />,
+        loader: customerVincuCatalogLoader,
         errorElement: <Error />,
       },
       //{path: '/cart', element: <Cart />},

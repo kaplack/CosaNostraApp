@@ -174,6 +174,12 @@ export function getTransactions(linkId, { cursor, limit = 25 } = {}) {
   return partnerRequest(`/links/${encodeURIComponent(linkId)}/transactions?${params}`);
 }
 
+export function getRewards(linkId, { cursor, limit = 25 } = {}) {
+  const params = new URLSearchParams({ linkId, limit: String(limit) });
+  if (cursor) params.set('cursor', cursor);
+  return partnerRequest(`/rewards?${params}`);
+}
+
 export function createPurchase(payload, idempotencyKey) {
   return partnerRequest('/purchases', {
     method: 'POST',

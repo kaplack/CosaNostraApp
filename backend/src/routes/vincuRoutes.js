@@ -5,6 +5,7 @@ import {
   refreshVincuLink,
   vincuBalance,
   vincuCallback,
+  vincuRewards,
   vincuStatus,
   vincuTransactions,
 } from '../controllers/vincuController.js';
@@ -20,5 +21,6 @@ router.post('/refresh', ...customerOnly, refreshVincuLink);
 router.delete('/link', ...customerOnly, disconnectVincu);
 router.get('/balance', ...customerOnly, vincuBalance);
 router.get('/transactions', ...customerOnly, vincuTransactions);
+router.get('/rewards', ...customerOnly, vincuRewards);
 
 export default router;

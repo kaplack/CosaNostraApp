@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiAward, FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
+import { FiAward, FiGift, FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { GiFullPizza } from 'react-icons/gi';
 import {
   clearCustomerSession,
   CUSTOMER_SESSION_EVENT,
   getStoredCustomer,
 } from '../../services/apiCustomerAuth';
+import { getVincuStatus, VINCU_STATUS_EVENT } from '../../services/apiVincu';
 
 function CustomerNav({ variant = 'desktop', onNavigate }) {
   const location = useLocation();
   const menuRef = useRef(null);
   const [customer, setCustomer] = useState(() => getStoredCustomer());
+  const [vincuConnected, setVincuConnected] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(
@@ -40,6 +42,28 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleKeyDown);
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!customer) {
+      setVincuConnected(false);
+      return undefined;
+    }
+
+    getVincuStatus()
+      .then((result) => { if (active) setVincuConnected(Boolean(result.connected)); })
+      .catch(() => { if (active) setVincuConnected(false); });
+
+    return () => { active = false; };
+  }, [customer, location.pathname]);
+
+  useEffect(() => {
+    function syncVincuStatus(event) {
+      setVincuConnected(Boolean(event.detail?.connected));
+    }
+    window.addEventListener(VINCU_STATUS_EVENT, syncVincuStatus);
+    return () => window.removeEventListener(VINCU_STATUS_EVENT, syncVincuStatus);
   }, []);
 
   useEffect(function () {
@@ -91,6 +115,9 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
           <Link to="/account/vincu" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
             <FiAward aria-hidden="true" /> Mis puntos
           </Link>
+          {vincuConnected && <Link to="/account/catalogo" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+            <FiGift aria-hidden="true" /> Catálogo
+          </Link>}
           <button
             type="button"
             onClick={() => {
@@ -175,6 +202,13 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
                 <FiAward aria-hidden="true" />
                 Mis puntos
               </Link>
+              {vincuConnected && <Link
+                to="/account/catalogo"
+                className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
+              >
+                <FiGift aria-hidden="true" />
+                Catálogo
+              </Link>}
             </div>
           </div>
         )}
