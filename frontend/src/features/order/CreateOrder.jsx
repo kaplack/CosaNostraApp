@@ -82,7 +82,7 @@ function CreateOrder() {
   const cart = useSelector(getCart);
   const totalCartPrice = useSelector(getTotalCartPrice);
   const totalPrice = totalCartPrice;
-  const isOpen = isRestaurantOpen(restaurantSettings);
+  const isOpen = import.meta.env.DEV || isRestaurantOpen(restaurantSettings);
   const consultationUrl = restaurantSettings ? `https://wa.me/${restaurantSettings.whatsappPhone}?text=${encodeURIComponent([
     '*SOLICITUD FUERA DE HORARIO - COSA NOSTRA*', '',
     `Quisiera consultar disponibilidad fuera del horario habitual (${displayTime(restaurantSettings.openingTime)} a ${displayTime(restaurantSettings.closingTime)}).`,

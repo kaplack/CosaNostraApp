@@ -1,4 +1,5 @@
 import { UniqueConstraintError } from 'sequelize';
+import { env } from '../config/env.js';
 import {
   findOrderById,
   findOrdersByUserId,
@@ -129,7 +130,7 @@ export async function getOrder(req, res, next) {
 export async function createOrder(req, res, next) {
   try {
     const restaurantSetting = await getRestaurantSetting();
-    if (!isWithinBusinessHours(restaurantSetting)) {
+    if (env.nodeEnv === 'production' && !isWithinBusinessHours(restaurantSetting)) {
       throw badRequest('Estamos fuera del horario habitual. Consulta disponibilidad por WhatsApp.');
     }
     const {
