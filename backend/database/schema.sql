@@ -38,3 +38,6 @@ CREATE TABLE IF NOT EXISTS restaurant_settings (
 );
 
 INSERT INTO restaurant_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+-- Hotel partner tables and order commission columns are defined in
+-- add-hotel-services.sql so existing installations can apply them safely.

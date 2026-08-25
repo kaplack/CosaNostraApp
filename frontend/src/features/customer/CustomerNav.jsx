@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiAward, FiGift, FiLogOut, FiShoppingBag, FiUser } from 'react-icons/fi';
+import {
+  FiAward,
+  FiBriefcase,
+  FiGift,
+  FiLogOut,
+  FiShoppingBag,
+  FiUser,
+} from 'react-icons/fi';
 import { GiFullPizza } from 'react-icons/gi';
 import {
   clearCustomerSession,
@@ -8,6 +15,7 @@ import {
   getStoredCustomer,
 } from '../../services/apiCustomerAuth';
 import { getVincuStatus, VINCU_STATUS_EVENT } from '../../services/apiVincu';
+import { getMyHotels, HOTEL_ACCESS_EVENT } from '../../services/apiHotels';
 
 function CustomerNav({ variant = 'desktop', onNavigate }) {
   const location = useLocation();
@@ -15,6 +23,7 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
   const [customer, setCustomer] = useState(() => getStoredCustomer());
   const [vincuConnected, setVincuConnected] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [hasHotelAccess, setHasHotelAccess] = useState(false);
 
   useEffect(
     function () {
@@ -52,10 +61,38 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
     }
 
     getVincuStatus()
-      .then((result) => { if (active) setVincuConnected(Boolean(result.connected)); })
-      .catch(() => { if (active) setVincuConnected(false); });
+      .then((result) => {
+        if (active) setVincuConnected(Boolean(result.connected));
+      })
+      .catch(() => {
+        if (active) setVincuConnected(false);
+      });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
+  }, [customer, location.pathname]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadHotelAccess() {
+      if (!customer) {
+        setHasHotelAccess(false);
+        return;
+      }
+      try {
+        const result = await getMyHotels();
+        if (active) setHasHotelAccess(Boolean(result.hasHotelAccess));
+      } catch {
+        if (active) setHasHotelAccess(false);
+      }
+    }
+    loadHotelAccess();
+    window.addEventListener(HOTEL_ACCESS_EVENT, loadHotelAccess);
+    return () => {
+      active = false;
+      window.removeEventListener(HOTEL_ACCESS_EVENT, loadHotelAccess);
+    };
   }, [customer, location.pathname]);
 
   useEffect(() => {
@@ -63,7 +100,8 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
       setVincuConnected(Boolean(event.detail?.connected));
     }
     window.addEventListener(VINCU_STATUS_EVENT, syncVincuStatus);
-    return () => window.removeEventListener(VINCU_STATUS_EVENT, syncVincuStatus);
+    return () =>
+      window.removeEventListener(VINCU_STATUS_EVENT, syncVincuStatus);
   }, []);
 
   useEffect(function () {
@@ -71,7 +109,8 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
       setCustomer(getStoredCustomer());
     }
     window.addEventListener(CUSTOMER_SESSION_EVENT, syncCustomer);
-    return () => window.removeEventListener(CUSTOMER_SESSION_EVENT, syncCustomer);
+    return () =>
+      window.removeEventListener(CUSTOMER_SESSION_EVENT, syncCustomer);
   }, []);
 
   if (variant === 'mobileMenu') {
@@ -99,25 +138,60 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
     return (
       <div className="border-t-[3px] border-stone-950 pt-3">
         <div className="mb-2 bg-stone-950 px-3 py-2 text-[#f9bd16]">
-          <p className="text-[10px] font-black uppercase tracking-[0.18em]">Mi cuenta</p>
-          <p className="truncate text-sm font-bold text-white">{customer.name}</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.18em]">
+            Mi cuenta
+          </p>
+          <p className="truncate text-sm font-bold text-white">
+            {customer.name}
+          </p>
         </div>
         <div className="grid gap-2">
-          <Link to="/account/orders" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+          <Link
+            to="/account/orders"
+            onClick={onNavigate}
+            className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+          >
             <FiShoppingBag aria-hidden="true" /> Mis pedidos
           </Link>
-          <Link to="/account/pizzas" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+          <Link
+            to="/account/pizzas"
+            onClick={onNavigate}
+            className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+          >
             <GiFullPizza aria-hidden="true" /> Mis pizzas
           </Link>
-          <Link to="/account/profile" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+          <Link
+            to="/account/profile"
+            onClick={onNavigate}
+            className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+          >
             <FiUser aria-hidden="true" /> Perfil y direcciones
           </Link>
-          <Link to="/account/vincu" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
+          <Link
+            to="/account/vincu"
+            onClick={onNavigate}
+            className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+          >
             <FiAward aria-hidden="true" /> Mis puntos
           </Link>
-          {vincuConnected && <Link to="/account/catalogo" onClick={onNavigate} className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase">
-            <FiGift aria-hidden="true" /> Catálogo
-          </Link>}
+          {vincuConnected && (
+            <Link
+              to="/account/catalogo"
+              onClick={onNavigate}
+              className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+            >
+              <FiGift aria-hidden="true" /> Catálogo
+            </Link>
+          )}
+          {hasHotelAccess && (
+            <Link
+              to="/account/hotels"
+              onClick={onNavigate}
+              className="flex items-center gap-3 border-2 border-stone-950 bg-[#fff8e8] px-3 py-2 text-sm font-bold uppercase"
+            >
+              <FiBriefcase aria-hidden="true" /> Hoteles
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -169,7 +243,9 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
               </p>
               <p className="font-semibold">{customer.name}</p>
               {customer.email && (
-                <p className="truncate text-xs text-stone-500">{customer.email}</p>
+                <p className="truncate text-xs text-stone-500">
+                  {customer.email}
+                </p>
               )}
             </div>
 
@@ -202,13 +278,23 @@ function CustomerNav({ variant = 'desktop', onNavigate }) {
                 <FiAward aria-hidden="true" />
                 Mis puntos
               </Link>
-              {vincuConnected && <Link
-                to="/account/catalogo"
-                className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
-              >
-                <FiGift aria-hidden="true" />
-                Catálogo
-              </Link>}
+              {vincuConnected && (
+                <Link
+                  to="/account/catalogo"
+                  className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
+                >
+                  <FiGift aria-hidden="true" />
+                  Catálogo
+                </Link>
+              )}
+              {hasHotelAccess && (
+                <Link
+                  to="/account/hotels"
+                  className="flex items-center gap-3 rounded px-3 py-2 hover:bg-yellow-50"
+                >
+                  <FiBriefcase aria-hidden="true" /> Hoteles
+                </Link>
+              )}
             </div>
           </div>
         )}

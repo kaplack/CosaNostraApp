@@ -1,4 +1,8 @@
-import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  redirect,
+  RouterProvider,
+} from 'react-router-dom';
 import Home from './ui/Home';
 import Error from './ui/Error';
 import Menu, { loader as menuLoader } from './features/menu/Menu';
@@ -24,7 +28,9 @@ import AdminLayout, {
 import AdminPizzas, {
   loader as adminPizzasLoader,
 } from './features/admin/AdminPizzas';
-import AdminMenuCategories, { loader as adminMenuCategoriesLoader } from './features/admin/AdminMenuCategories';
+import AdminMenuCategories, {
+  loader as adminMenuCategoriesLoader,
+} from './features/admin/AdminMenuCategories';
 import AdminOrders, {
   loader as adminOrdersLoader,
 } from './features/admin/AdminOrders';
@@ -37,7 +43,9 @@ import AdminPizzaSizes, {
 import AdminIngredients, {
   loader as adminIngredientsLoader,
 } from './features/admin/AdminIngredients';
-import AdminPromotions, { loader as adminPromotionsLoader } from './features/admin/AdminPromotions';
+import AdminPromotions, {
+  loader as adminPromotionsLoader,
+} from './features/admin/AdminPromotions';
 import Promotions from './features/promotions/Promotions';
 import CustomerLogin, {
   action as customerLoginAction,
@@ -55,13 +63,42 @@ import CustomerProfile, {
   loader as customerProfileLoader,
 } from './features/customer/CustomerProfile';
 import PizzaBuilder from './features/builder/PizzaBuilder';
-import PublicPizza, { loader as publicPizzaLoader } from './features/community/PublicPizza_old';
-import CreatorProfile, { loader as creatorProfileLoader } from './features/community/CreatorProfile';
-import Community, { loader as communityLoader } from './features/community/Community';
-import AdminCommunity, { loader as adminCommunityLoader } from './features/admin/AdminCommunity';
-import CustomerVincu, { loader as customerVincuLoader } from './features/customer/CustomerVincu';
-import CustomerVincuCatalog, { loader as customerVincuCatalogLoader } from './features/customer/CustomerVincuCatalog';
-import AdminSchedule, { loader as adminScheduleLoader } from './features/admin/AdminSchedule';
+import PublicPizza, {
+  loader as publicPizzaLoader,
+} from './features/community/PublicPizza_old';
+import CreatorProfile, {
+  loader as creatorProfileLoader,
+} from './features/community/CreatorProfile';
+import Community, {
+  loader as communityLoader,
+} from './features/community/Community';
+import AdminCommunity, {
+  loader as adminCommunityLoader,
+} from './features/admin/AdminCommunity';
+import CustomerVincu, {
+  loader as customerVincuLoader,
+} from './features/customer/CustomerVincu';
+import CustomerVincuCatalog, {
+  loader as customerVincuCatalogLoader,
+} from './features/customer/CustomerVincuCatalog';
+import AdminSchedule, {
+  loader as adminScheduleLoader,
+} from './features/admin/AdminSchedule';
+import HotelServices from './features/hotels/HotelServices';
+import HotelLanding from './features/hotels/HotelLanding';
+import HotelTerms from './features/hotels/HotelTerms';
+import AdminHotels, {
+  loader as adminHotelsLoader,
+} from './features/admin/AdminHotels';
+import AdminHotelDetail, {
+  loader as adminHotelDetailLoader,
+} from './features/admin/AdminHotelDetail';
+import HotelDashboard, {
+  loader as hotelDashboardLoader,
+} from './features/hotels/HotelDashboard';
+import AccountHotels, {
+  loader as accountHotelsLoader,
+} from './features/hotels/AccountHotels';
 
 const router = createBrowserRouter([
   {
@@ -69,6 +106,14 @@ const router = createBrowserRouter([
     errorElement: <Error />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/servicios', loader: () => redirect('/servicios/hoteles') },
+      { path: '/servicios/hoteles', element: <HotelServices /> },
+      { path: '/servicios/hoteles/terminos', element: <HotelTerms /> },
+      {
+        path: '/servicios/hoteles/privacidad',
+        element: <HotelTerms privacy />,
+      },
+      { path: '/hotel/:code', element: <HotelLanding /> },
       {
         path: '/carta',
         element: <Menu />,
@@ -157,6 +202,24 @@ const router = createBrowserRouter([
         loader: customerVincuCatalogLoader,
         errorElement: <Error />,
       },
+      {
+        path: '/account/hotels',
+        element: <AccountHotels />,
+        loader: accountHotelsLoader,
+        errorElement: <Error />,
+      },
+      {
+        path: '/account/hotels/new',
+        element: <AccountHotels registration />,
+        loader: accountHotelsLoader,
+        errorElement: <Error />,
+      },
+      {
+        path: '/account/hotels/:hotelId',
+        element: <HotelDashboard />,
+        loader: hotelDashboardLoader,
+        errorElement: <Error />,
+      },
       //{path: '/cart', element: <Cart />},
     ],
   },
@@ -166,6 +229,11 @@ const router = createBrowserRouter([
     action: adminLoginAction,
     errorElement: <Error />,
   },
+  {
+    path: '/hoteles/acceso',
+    loader: () => redirect('/login?redirect=/account/hotels'),
+  },
+  { path: '/hoteles/panel', loader: () => redirect('/account/hotels') },
   {
     path: '/admin',
     element: <AdminLayout />,
@@ -221,6 +289,12 @@ const router = createBrowserRouter([
         path: 'promotions',
         element: <AdminPromotions />,
         loader: adminPromotionsLoader,
+      },
+      { path: 'hotels', element: <AdminHotels />, loader: adminHotelsLoader },
+      {
+        path: 'hotels/:hotelId',
+        element: <AdminHotelDetail />,
+        loader: adminHotelDetailLoader,
       },
     ],
   },

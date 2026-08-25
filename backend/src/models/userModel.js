@@ -33,7 +33,7 @@ export const User = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: false,
       defaultValue: 'admin',
-      validate: { isIn: [['admin', 'customer']] },
+      validate: { isIn: [['admin', 'customer', 'hotel']] },
     },
     publicName: {
       type: DataTypes.TEXT,

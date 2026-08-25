@@ -11,6 +11,7 @@ import { PizzaComment, PizzaLike } from './communitySocialModel.js';
 import { CustomerVincuLink, VincuLinkAttempt, VincuPointsOperation } from './vincuModel.js';
 import { Promotion } from './promotionModel.js';
 import { RestaurantSetting } from './restaurantSettingModel.js';
+import { Hotel, HotelLead, HotelSettlement, HotelCommissionAdjustment, HotelUser } from './hotelModel.js';
 
 MenuCategory.hasMany(MenuItem, { foreignKey: 'categoryId', as: 'menuItems' });
 MenuItem.belongsTo(MenuCategory, { foreignKey: 'categoryId', as: 'category' });
@@ -42,4 +43,9 @@ export {
   VincuPointsOperation,
   Promotion,
   RestaurantSetting,
+  Hotel,
+  HotelLead,
+  HotelSettlement,
+  HotelCommissionAdjustment,
+  HotelUser,
 };

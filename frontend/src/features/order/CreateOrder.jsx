@@ -17,6 +17,7 @@ import { formatCurrency } from '../../utils/helpers';
 import { fetchAddress } from '../user/userSlice';
 import { FaWhatsapp } from 'react-icons/fa';
 import { getRestaurantSettings } from '../../services/apiRestaurantSettings';
+import { clearHotelAttribution, getHotelAttribution } from '../../services/apiHotels';
 
 const isValidPhone = (str) =>
   /^\+?\d{1,4}?[-.\s]?\(?\d{1,3}?\)?[-.\s]?\d{1,4}[-.\s]?\d{1,4}[-.\s]?\d{1,9}$/.test(
@@ -65,6 +66,7 @@ function CreateOrder() {
   const [newAddressLabel, setNewAddressLabel] = useState('');
   const [cashAmount, setCashAmount] = useState('');
   const [restaurantSettings, setRestaurantSettings] = useState(null);
+  const [hotel] = useState(() => getHotelAttribution());
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const isSubmitting = navigation.state === 'submitting';
@@ -221,6 +223,7 @@ function CreateOrder() {
             <p className="mt-2 text-sm font-semibold">Atendemos de {displayTime(restaurantSettings.openingTime)} a {displayTime(restaurantSettings.closingTime)}. Podemos evaluar tu pedido de manera excepcional por WhatsApp.</p>
           </div>
         )}
+        {hotel && <div className="mb-7 border-[3px] border-stone-950 bg-[#f9bd16] p-5 shadow-[4px_4px_0_#111312]"><p className="text-xs font-black uppercase tracking-[.18em] text-[#d7261e]">Pedido desde hotel</p><h2 className="cn-display mt-1 text-3xl uppercase">{hotel.name}</h2><p className="mt-2 text-sm font-semibold">Entregaremos el pedido únicamente en recepción. Si pagas en efectivo, te esperaremos allí.</p><input type="hidden" name="hotelCode" value={hotel.code} /><input type="hidden" name="address" value={`Recepción de ${hotel.name} - ${hotel.address}`} /><input type="hidden" name="position" value={hotel.position || ''} /></div>}
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="sm:basis-40">Nombre</label>
           <input
@@ -250,7 +253,9 @@ function CreateOrder() {
           </div>
         </div>
 
-        {customer && savedAddresses.length > 0 && (
+        {hotel && <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center"><label className="sm:basis-40">Habitación</label><div className="grow"><input type="text" name="hotelRoom" required maxLength="30" placeholder="Ej. 204" className="input w-full" />{formErrors?.hotelRoom && <p className="mt-2 bg-red-100 p-2 text-xs text-red-700">{formErrors.hotelRoom}</p>}</div></div>}
+
+        {!hotel && customer && savedAddresses.length > 0 && (
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="sm:basis-40">Direccion guardada</label>
             <select
@@ -269,7 +274,7 @@ function CreateOrder() {
           </div>
         )}
 
-        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
+        {!hotel && <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
           <label className="pt-3 sm:basis-40">Direccion de entrega</label>
           <div className="grow">
             <input
@@ -291,9 +296,9 @@ function CreateOrder() {
               </p>
             )}
           </div>
-        </div>
+        </div>}
 
-        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
+        {!hotel && <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start">
           <label className="pt-3 sm:basis-40">Ubicacion exacta en Maps</label>
           <div className="grow">
             <input type="url" name="position" value={manualPosition} placeholder="https://maps.app.goo.gl/..." onChange={(e) => { setManualPosition(e.target.value); setSelectedAddressId(MANUAL_ADDRESS); }} className="input w-full" />
@@ -305,9 +310,9 @@ function CreateOrder() {
             {addressStatus === 'error' && <p className="mt-2 rounded-md bg-red-100 p-2 text-xs text-red-700">{errorAddress}</p>}
             {clipboardError && <p className="mt-2 rounded-md bg-amber-100 p-2 text-xs text-amber-800">{clipboardError}</p>}
           </div>
-        </div>
+        </div>}
 
-        {customer && selectedAddressId === MANUAL_ADDRESS && (
+        {!hotel && customer && selectedAddressId === MANUAL_ADDRESS && (
           <div className="mb-8 border-[3px] border-stone-950 bg-[#fff8e8] p-4 shadow-[3px_3px_0_#111312]">
             <label className="mb-3 flex items-center gap-2 text-sm">
               <input
@@ -488,6 +493,7 @@ export async function action({ request }) {
   if (!isValidPhone(order.phone))
     errors.phone =
       'Ingresa un numero de WhatsApp valido. Puede que necesitemos contactarte.';
+  if (order.hotelCode && !String(order.hotelRoom || '').trim()) errors.hotelRoom = 'Ingresa tu número de habitación.';
   if (order.paymentMethod === 'cash' && Number(order.cashAmount) < totalPrice) {
     errors.cashAmount = 'El monto en efectivo debe cubrir el total.';
   }
@@ -517,6 +523,7 @@ export async function action({ request }) {
   }
 
   store.dispatch(clearCart());
+  if (order.hotelCode) clearHotelAttribution();
   return redirect(`/order/${newOrder.id}`);
 }
 

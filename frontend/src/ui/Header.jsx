@@ -76,6 +76,7 @@ function Header() {
             </NavLink>
             <NavLink to="/carta" className={navClass}>Carta</NavLink>
             <NavLink to="/comunidad" className={navClass}>Comunidad</NavLink>
+            <NavLink to="/servicios/hoteles" className={navClass}>Servicios</NavLink>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -94,6 +95,7 @@ function Header() {
             </NavLink>
             <NavLink to="/carta" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Carta</NavLink>
             <NavLink to="/comunidad" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Comunidad</NavLink>
+            <NavLink to="/servicios/hoteles" className="border-2 border-stone-950 bg-[#fff8e8] px-4 py-3 text-center text-xs font-black uppercase tracking-wide text-stone-950">Servicios</NavLink>
             <CustomerNav variant="mobileMenu" onNavigate={() => setIsMenuOpen(false)} />
           </nav>
           </>

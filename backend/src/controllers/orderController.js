@@ -11,6 +11,9 @@ import {
 import { findPaymentSetting } from '../models/paymentSettingModel.js';
 import { findPromotionById } from '../models/promotionModel.js';
 import { getRestaurantSetting } from '../models/restaurantSettingModel.js';
+import { findHotelByCode } from '../models/hotelModel.js';
+import { MenuItem } from '../models/menuModel.js';
+import { MenuCategory } from '../models/menuCategoryModel.js';
 import { deleteObject, uploadPaymentProof } from '../services/s3Service.js';
 import {
   calculateOrderPrice,
@@ -116,6 +119,33 @@ function isDigitalPaymentReady(setting) {
   );
 }
 
+async function buildCommissionSnapshot(cart, hotel) {
+  const rows = [];
+  for (const item of cart) {
+    let commissionable = Boolean(item.isCustom || item.promotionId);
+    let reason = commissionable ? (item.promotionId ? 'combo_o_promocion' : 'pizza_personalizada') : 'producto_no_comisionable';
+    if (!commissionable && item.sourcePizzaId) {
+      const menuItem = await MenuItem.findByPk(item.sourcePizzaId, {
+        include: [{ model: MenuCategory, as: 'category', required: false }],
+      });
+      commissionable = menuItem?.isCommissionable ?? menuItem?.category?.productType === 'pizza';
+      reason = commissionable ? 'producto_comisionable' : (menuItem?.category?.productType === 'beverage' ? 'bebida' : 'producto_no_comisionable');
+    }
+    const total = Number(item.totalPrice || Number(item.unitPrice) * Number(item.quantity));
+    rows.push({
+      name: item.name,
+      quantity: Number(item.quantity),
+      total,
+      commissionable,
+      commissionBase: commissionable ? total : 0,
+      reason,
+    });
+  }
+  const commissionBase = rows.reduce((sum, item) => sum + item.commissionBase, 0);
+  const commissionAmount = Number((commissionBase * Number(hotel.commissionRate) / 100).toFixed(2));
+  return { rows, commissionBase: Number(commissionBase.toFixed(2)), commissionAmount };
+}
+
 export async function getOrder(req, res, next) {
   try {
     const order = await findOrderById(req.params.id.toUpperCase());
@@ -142,12 +172,17 @@ export async function createOrder(req, res, next) {
       cart,
       paymentMethod = 'cash',
       cashAmount = null,
+      hotelCode = null,
+      hotelRoom = null,
     } = req.body;
 
     if (!customer) throw badRequest('Customer is required');
     if (!phone) throw badRequest('Phone is required');
     if (!address) throw badRequest('Address is required');
     if (!validateCart(cart)) throw badRequest('Cart is invalid');
+    const hotel = hotelCode ? await findHotelByCode(hotelCode) : null;
+    if (hotelCode && !hotel) throw badRequest('El enlace del hotel ya no esta disponible');
+    if (hotel && !String(hotelRoom || '').trim()) throw badRequest('La habitacion es requerida');
     if (!PAYMENT_METHODS.includes(paymentMethod)) {
       throw badRequest('Payment method is invalid');
     }
@@ -161,6 +196,7 @@ export async function createOrder(req, res, next) {
     }
 
     const validatedCart = await validatePromotionPrices(cart);
+    const commission = hotel ? await buildCommissionSnapshot(validatedCart, hotel) : null;
     const orderPrice = calculateOrderPrice(validatedCart);
     const priorityPrice = calculatePriorityPrice(orderPrice, priority);
     const totalPrice = orderPrice + priorityPrice;
@@ -188,6 +224,14 @@ export async function createOrder(req, res, next) {
       paymentMethod,
       paymentStatus: paymentMethod === 'cash' ? 'pending' : 'pending_review',
       cashAmount: paymentMethod === 'cash' ? parsedCashAmount : null,
+      hotelId: hotel?.id || null,
+      hotelName: hotel?.name || null,
+      hotelRoom: hotel ? String(hotelRoom).trim() : null,
+      commissionRate: hotel ? Number(hotel.commissionRate) : null,
+      commissionBase: commission?.commissionBase || 0,
+      commissionAmount: commission?.commissionAmount || 0,
+      commissionStatus: hotel ? 'pending' : null,
+      commissionBreakdown: commission?.rows || [],
     });
 
     res.status(201).json({ status: 'success', data: order });

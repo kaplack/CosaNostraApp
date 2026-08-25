@@ -55,6 +55,7 @@ export const MenuItem = sequelize.define(
       references: { model: MenuCategory, key: 'id' },
     },
     presentation: { type: DataTypes.TEXT, allowNull: true },
+    isCommissionable: { type: DataTypes.BOOLEAN, allowNull: true, field: 'is_commissionable' },
   },
   {
     tableName: 'menu_items',
@@ -79,6 +80,7 @@ async function mapMenuItem(item) {
     imageKey: plain.imageKey,
     categoryId: plain.categoryId,
     presentation: plain.presentation,
+    isCommissionable: plain.isCommissionable,
     category: plain.category
       ? { id: plain.category.id, name: plain.category.name, slug: plain.category.slug, displayOrder: plain.category.displayOrder, productType: plain.category.productType }
       : null,

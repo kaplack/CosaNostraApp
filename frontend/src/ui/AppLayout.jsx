@@ -8,7 +8,12 @@ function AppLayout() {
   const navigation = useNavigation();
   const location = useLocation();
   const isLoading = navigation.state === 'loading';
-  const isFullWidthPage = ['/', '/carta', '/comunidad'].includes(location.pathname);
+  const isFullWidthPage = [
+    '/',
+    '/carta',
+    '/comunidad',
+    '/servicios/hoteles',
+  ].includes(location.pathname);
   //console.log(navigation)
 
   return (
@@ -17,7 +22,9 @@ function AppLayout() {
 
       <Header />
       <div className="overflow-y-auto overflow-x-hidden">
-        <main className={isFullWidthPage ? 'w-full' : 'mx-auto w-full max-w-6xl'}>
+        <main
+          className={isFullWidthPage ? 'w-full' : 'mx-auto w-full max-w-6xl'}
+        >
           <Outlet />
         </main>
         <Footer />

@@ -133,6 +133,16 @@ export const Order = sequelize.define(
       allowNull: true,
       field: 'payment_proof_key',
     },
+    hotelId: { type: DataTypes.INTEGER, allowNull: true, field: 'hotel_id' },
+    hotelName: { type: DataTypes.TEXT, allowNull: true, field: 'hotel_name' },
+    hotelRoom: { type: DataTypes.TEXT, allowNull: true, field: 'hotel_room' },
+    commissionRate: { type: DataTypes.DECIMAL(5, 2), allowNull: true, field: 'commission_rate' },
+    commissionBase: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0, field: 'commission_base' },
+    commissionAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0, field: 'commission_amount' },
+    commissionStatus: { type: DataTypes.TEXT, allowNull: true, field: 'commission_status' },
+    commissionBreakdown: { type: DataTypes.JSONB, allowNull: false, defaultValue: [], field: 'commission_breakdown' },
+    commissionConfirmedAt: { type: DataTypes.DATE, allowNull: true, field: 'commission_confirmed_at' },
+    hotelSettlementId: { type: DataTypes.INTEGER, allowNull: true, field: 'hotel_settlement_id' },
   },
   {
     tableName: 'orders',
@@ -248,7 +258,7 @@ async function findOrderEvents(orderId) {
   return events.map(mapOrderEvent);
 }
 
-async function mapOrder(order) {
+async function mapOrder(order, { includeCommission = false } = {}) {
   if (!order) return null;
 
   const plain = order.get({ plain: true });
@@ -275,15 +285,27 @@ async function mapOrder(order) {
     cashAmount: plain.cashAmount === null ? null : Number(plain.cashAmount),
     paymentProofKey: plain.paymentProofKey,
     paymentProofUrl,
+    ...(includeCommission ? {
+      hotelId: plain.hotelId,
+      hotelName: plain.hotelName,
+      hotelRoom: plain.hotelRoom,
+      commissionRate: plain.commissionRate === null ? null : Number(plain.commissionRate),
+      commissionBase: Number(plain.commissionBase || 0),
+      commissionAmount: Number(plain.commissionAmount || 0),
+      commissionStatus: plain.commissionStatus,
+      commissionBreakdown: plain.commissionBreakdown || [],
+      commissionConfirmedAt: toIsoString(plain.commissionConfirmedAt),
+      hotelSettlementId: plain.hotelSettlementId,
+    } : { hotelName: plain.hotelName, hotelRoom: plain.hotelRoom }),
     events,
     createdAt: toIsoString(plain.createdAt),
     updatedAt: toIsoString(plain.updatedAt),
   };
 }
 
-export async function findOrderById(id) {
+export async function findOrderById(id, options = {}) {
   const order = await Order.findByPk(id);
-  return mapOrder(order);
+  return mapOrder(order, options);
 }
 
 export async function insertOrder(order) {
@@ -357,7 +379,7 @@ export async function findAdminOrders(filters = {}) {
     limit: 100,
   });
 
-  return Promise.all(orders.map(mapOrder));
+  return Promise.all(orders.map((order) => mapOrder(order, { includeCommission: true })));
 }
 
 export async function findOrdersByUserId(userId) {
@@ -376,6 +398,15 @@ export async function setOrderStatus(id, status) {
 
   const previousStatus = order.status;
   order.status = status;
+  if (order.hotelId) {
+    if (status === 'delivered' && order.paymentStatus === 'verified') {
+      order.commissionStatus = 'confirmed';
+      order.commissionConfirmedAt = new Date();
+    } else if (status === 'cancelled') {
+      order.commissionStatus = 'cancelled';
+      order.commissionConfirmedAt = null;
+    }
+  }
   await order.save();
 
   if (previousStatus !== status) {
@@ -389,7 +420,7 @@ export async function setOrderStatus(id, status) {
     });
   }
 
-  return mapOrder(order);
+  return mapOrder(order, { includeCommission: true });
 }
 
 export async function setPaymentStatus(id, paymentStatus) {
@@ -398,6 +429,14 @@ export async function setPaymentStatus(id, paymentStatus) {
 
   const previousPaymentStatus = order.paymentStatus;
   order.paymentStatus = paymentStatus;
+  if (order.hotelId && order.status === 'delivered' && paymentStatus === 'verified') {
+    order.commissionStatus = 'confirmed';
+    order.commissionConfirmedAt = new Date();
+  }
+  if (order.hotelId && paymentStatus === 'rejected') {
+    order.commissionStatus = 'cancelled';
+    order.commissionConfirmedAt = null;
+  }
   await order.save();
 
   if (previousPaymentStatus !== paymentStatus) {
@@ -411,7 +450,7 @@ export async function setPaymentStatus(id, paymentStatus) {
     });
   }
 
-  return mapOrder(order);
+  return mapOrder(order, { includeCommission: true });
 }
 
 export async function setPaymentProof(id, paymentProofKey) {

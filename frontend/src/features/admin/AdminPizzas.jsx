@@ -31,6 +31,7 @@ const emptyForm = {
   isActive: true,
   categoryId: '',
   presentation: '',
+  isCommissionable: true,
 };
 
 function pizzaToForm(pizza) {
@@ -43,6 +44,7 @@ function pizzaToForm(pizza) {
     isActive: pizza.isActive,
     categoryId: String(pizza.categoryId || ''),
     presentation: pizza.presentation || '',
+    isCommissionable: pizza.isCommissionable ?? pizza.category?.productType === 'pizza',
   };
 }
 
@@ -402,6 +404,7 @@ function AdminPizzas() {
             <div className="mt-5 flex flex-wrap gap-5 rounded-md bg-stone-50 p-3">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isActive" checked={form.isActive} onChange={handleChange} className="h-5 w-5 accent-yellow-400" /> Visible en carta</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="soldOut" checked={form.soldOut} onChange={handleChange} className="h-5 w-5 accent-yellow-400" /> Agotada</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isCommissionable" checked={form.isCommissionable} onChange={handleChange} className="h-5 w-5 accent-yellow-400" /> Genera comisión de hotel</label>
             </div>
 
             {error && <p className="mt-4 rounded-md bg-red-100 p-3 text-sm text-red-700">{error}</p>}

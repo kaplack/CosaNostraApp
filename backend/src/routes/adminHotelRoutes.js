@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { createCommissionAdjustment, createHotel, createSettlement, getAdminHotelDashboard, listHotelLeads, listHotels, updateHotel, updateHotelLead, updateSettlement } from '../controllers/hotelController.js';
+import { requireAuth, requireRole } from '../middleware/requireAuth.js';
+const router = Router();
+router.use(requireAuth, requireRole('admin'));
+router.get('/leads', listHotelLeads);
+router.patch('/leads/:id', updateHotelLead);
+router.get('/', listHotels);
+router.post('/', createHotel);
+router.get('/:id/dashboard', getAdminHotelDashboard);
+router.patch('/:id', updateHotel);
+router.post('/:id/settlements', createSettlement);
+router.patch('/:id/settlements/:settlementId', updateSettlement);
+router.post('/:id/orders/:orderId/adjustments', createCommissionAdjustment);
+export default router;

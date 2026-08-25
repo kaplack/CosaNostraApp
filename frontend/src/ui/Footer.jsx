@@ -27,7 +27,9 @@ function Footer() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   useEffect(function () {
-    getRestaurantSettings().then(setSettings).catch(() => {});
+    getRestaurantSettings()
+      .then(setSettings)
+      .catch(() => {});
   }, []);
 
   const whatsappUrl = `https://wa.me/${settings.whatsappPhone}?text=${encodeURIComponent('Hola Cosa Nostra, quisiera hacer una consulta.')}`;
@@ -37,11 +39,7 @@ function Footer() {
     <footer className="border-t-[4px] border-[#f9bd16] bg-stone-950 text-stone-200">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-9 text-sm sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
         <div>
-          <Link
-            to="/"
-            className="inline-flex"
-            aria-label="Cosa Nostra"
-          >
+          <Link to="/" className="inline-flex" aria-label="Cosa Nostra">
             <img
               src="/Logotipo-negativo.png"
               alt="Cosa Nostra"
@@ -49,12 +47,15 @@ function Footer() {
             />
           </Link>
           <p className="mt-3 max-w-sm text-stone-400">
-            Pizzas familiares, personales y personalizadas para armar a tu manera.
+            Pizzas familiares, personales y personalizadas para armar a tu
+            manera.
           </p>
         </div>
 
         <div>
-          <p className="cn-display mb-3 text-xl uppercase text-[#f9bd16]">Pide</p>
+          <p className="cn-display mb-3 text-xl uppercase text-[#f9bd16]">
+            Pide
+          </p>
           <div className="grid gap-2 text-stone-400">
             <Link to="/builder" className="hover:text-yellow-300">
               Crea tu pizza
@@ -65,11 +66,16 @@ function Footer() {
             <Link to="/order/track" className="hover:text-yellow-300">
               Seguir pedido
             </Link>
+            <Link to="/servicios/hoteles" className="hover:text-yellow-300">
+              Aliados Cosa Nostra
+            </Link>
           </div>
         </div>
 
         <div>
-          <p className="cn-display mb-3 text-xl uppercase text-[#f9bd16]">Local</p>
+          <p className="cn-display mb-3 text-xl uppercase text-[#f9bd16]">
+            Local
+          </p>
           <div className="space-y-2 text-stone-400">
             <p>
               Horario de atención: {displayTime(settings.openingTime)} a{' '}

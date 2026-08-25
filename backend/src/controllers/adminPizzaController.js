@@ -57,6 +57,7 @@ function normalizePizzaPayload(body, { partial = false } = {}) {
 
   if (body.soldOut !== undefined) payload.soldOut = Boolean(body.soldOut);
   if (body.isActive !== undefined) payload.isActive = Boolean(body.isActive);
+  if (body.isCommissionable !== undefined) payload.isCommissionable = Boolean(body.isCommissionable);
 
   if (!partial || body.categoryId !== undefined) {
     const categoryId = Number(body.categoryId);

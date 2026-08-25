@@ -76,7 +76,7 @@ export async function listAdminOrders(req, res, next) {
 
 export async function getAdminOrder(req, res, next) {
   try {
-    const order = await findOrderById(req.params.id.toUpperCase());
+    const order = await findOrderById(req.params.id.toUpperCase(), { includeCommission: true });
     if (!order) throw notFound(`Pedido ${req.params.id} no encontrado`);
 
     res.json({ status: 'success', data: order });
@@ -93,7 +93,7 @@ export async function updateAdminOrderStatus(req, res, next) {
       throw badRequest('Estado de pedido invalido');
     }
 
-    const currentOrder = await findOrderById(req.params.id.toUpperCase());
+    const currentOrder = await findOrderById(req.params.id.toUpperCase(), { includeCommission: true });
     if (!currentOrder) throw notFound(`Pedido ${req.params.id} no encontrado`);
 
     if (!canTransitionOrderStatus(currentOrder.status, status)) {
@@ -125,7 +125,7 @@ export async function updateAdminPaymentStatus(req, res, next) {
       throw badRequest('Estado de pago invalido');
     }
 
-    const currentOrder = await findOrderById(req.params.id.toUpperCase());
+    const currentOrder = await findOrderById(req.params.id.toUpperCase(), { includeCommission: true });
     if (!currentOrder) throw notFound(`Pedido ${req.params.id} no encontrado`);
 
     if (!canTransitionPaymentStatus(currentOrder, paymentStatus)) {
