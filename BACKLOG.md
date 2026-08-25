@@ -171,6 +171,37 @@ Decisiones base:
   - Usar acciones accesibles por icono con tooltip y vista ampliada de la imagen.
   - Mantener los endpoints de moderacion existentes para cada tipo de contenido.
 
+### 3.1 Admin independiente, PWA y alertas operativas
+
+- [x] Separar el panel administrativo en una aplicacion propia dentro de `admin/`, manteniendo `frontend/` para la tienda, registro y cuenta de clientes.
+- [x] Desplegar el panel como proyecto independiente de Vercel:
+  - Usar `admin` como Root Directory.
+  - Publicar el panel en `https://admin.cosanostra.pe`.
+  - Mantener el mismo backend de Render y autorizar el nuevo origen mediante `CORS_ORIGIN`.
+  - Conservar temporalmente las rutas antiguas de `/admin` en el frontend como respaldo durante la migracion.
+- [x] Convertir el panel en PWA instalable:
+  - Agregar manifest, service worker, iconos, modo standalone y acceso directo al panel.
+  - Mostrar logo y acceso administrativo responsive en el login.
+  - Incluir boton propio `Instalar app` debajo del formulario y acceso secundario en el menu administrativo.
+  - Mostrar instrucciones especificas para instalar desde Safari en iPhone/iPad.
+  - Ocultar la accion de instalacion cuando la PWA ya este instalada.
+- [x] Implementar Web Push para pedidos nuevos:
+  - Generar y guardar las claves VAPID exclusivamente en Render.
+  - Registrar o retirar cada dispositivo mediante una campana dentro del panel.
+  - Persistir suscripciones por administrador en `admin_push_subscriptions` y crear la tabla de forma segura al iniciar el backend.
+  - Enviar un push de alta prioridad inmediatamente despues de crear un pedido.
+  - Mostrar numero de pedido y cliente, vibracion, acceso a Pedidos y notificacion del sistema con la PWA cerrada.
+  - Eliminar automaticamente suscripciones vencidas o invalidadas por el navegador.
+- [x] Persistir en el dispositivo la preferencia del timbre del panel despues de refrescar la PWA.
+- [x] Reactivar el contexto de audio con la primera interaccion posterior a una recarga, sin borrar la preferencia cuando el navegador bloquee temporalmente el audio.
+- [ ] Validar Web Push en dispositivos reales:
+  - [ ] Android con pantalla bloqueada, PWA cerrada, sonido y vibracion.
+  - [ ] iPhone con PWA instalada desde Safari y aviso visible en pantalla de bloqueo.
+  - [ ] Apertura directa del panel de pedidos al tocar la notificacion.
+  - [ ] Registro simultaneo de mas de un dispositivo administrativo.
+- [ ] Definir recordatorios push para pedidos que sigan pendientes, con una frecuencia compatible con Android/iOS y cancelacion al marcar `Ya lo vi` o atender el pedido.
+- [ ] Retirar las rutas y copias administrativas del frontend publico cuando la PWA independiente complete la validacion operativa.
+
 ### 4. Constructor de pizza
 
 - [x] Pizza personalizada siempre es pizza completa.
@@ -236,6 +267,18 @@ Decisiones base:
 - [x] Agregar una franja inferior con credito y enlace `Powered by alanburga.com`.
 - [x] Carta con CTA hacia constructor.
 - [x] Usar `/carta` como ruta publica principal y redirigir enlaces antiguos de `/menu`.
+
+### 5.1 Aliados Cosa Nostra para hoteles
+
+- [x] Publicar `/servicios/hoteles` como pagina comercial del programa para hoteles.
+- [x] Usar `Aliados Cosa Nostra` como nombre publico del programa y reemplazar textos visibles de afiliacion por `hotel aliado`, `ser aliado` o `solicitud para ser aliado`.
+- [x] Mantener el registro del hotel desde la cuenta habitual del cliente y separar el acceso publico, la solicitud y el panel aprobado.
+- [x] Explicar el flujo de QR personalizado, pedidos de huespedes, entrega en recepcion, comisiones verificables y liquidaciones.
+- [x] Agregar `Compartir programa` en el hero:
+  - Mostrar un QR general hacia `https://www.cosanostra.pe/servicios/hoteles`.
+  - Permitir compartir mediante el menu nativo del dispositivo.
+  - Permitir copiar el enlace y descargar el QR en SVG.
+  - Aclarar que el QR general del programa es distinto al QR personalizado de cada hotel aliado.
 
 ### 6. Categorias y evolucion de la carta
 
@@ -551,6 +594,9 @@ Objetivo: convertir el constructor en una experiencia compartible que diferencie
   - Permitir definir por promocion la cantidad de pizzas y bebidas requeridas.
   - Mantener las promociones existentes con una seleccion por grupo.
   - Generar una eleccion independiente por unidad y permitir repetir productos habilitados.
+  - Usar desplegables compactos por grupo en movil y conservar botones visuales en escritorio.
+  - Mantener scroll interno en el selector para promociones con varias unidades.
+  - Preseleccionar y mostrar como boton marcado los grupos que tengan una sola opcion disponible.
 - [x] Soportar Batalla de pizzas con precio por participante y resultados privados en Admin.
 - [x] Ofertas visibles en Home y ruta publica compartible `/promociones`; Carta mantiene un acceso discreto a promociones.
 - [x] Cartelera semanal en `/promociones`, con selector por dia, ofertas vigentes destacadas y proximas ofertas atenuadas.
