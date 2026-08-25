@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import '@fontsource/anton/latin-400.css';
 import App from './App.jsx';
 import './index.css';
+import './services/pwaInstall';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
