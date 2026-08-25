@@ -31,6 +31,7 @@ import {
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
 import { getAdminOrders } from '../../services/apiAdminOrders';
 import Loader from '../../ui/Loader';
+import InstallPwaButton from '../../ui/InstallPwaButton';
 import {
   deletePushSubscription,
   getPushConfiguration,
@@ -246,12 +247,13 @@ function AdminSidebar({ isCollapsed = false, onNavigate, onToggleCollapse }) {
             <p className="mb-3 truncate text-xs text-stone-400">{user.email}</p>
           </>
         )}
+        <InstallPwaButton variant="sidebar" compact={isCollapsed} />
         <button
           type="button"
           onClick={handleLogout}
           aria-label="Cerrar sesion"
           title={isCollapsed ? 'Cerrar sesion' : undefined}
-          className={`flex w-full items-center justify-center rounded-full border border-stone-700 py-2 text-xs font-semibold uppercase text-stone-200 hover:border-stone-500 hover:bg-stone-800 ${isCollapsed ? 'px-2 text-lg' : 'gap-2 px-4'}`}
+          className={`flex w-full items-center justify-center rounded-full border border-stone-700 py-2 text-xs font-semibold uppercase text-stone-200 hover:border-stone-500 hover:bg-stone-800 ${isCollapsed ? 'px-2 text-lg' : 'gap-2 px-4'} mt-2`}
         >
           <FiLogOut aria-hidden="true" />
           {!isCollapsed && 'Cerrar sesion'}

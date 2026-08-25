@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Form, redirect, useActionData, useNavigation } from 'react-router-dom';
 import Button from '../../ui/Button';
 import { loginAdmin } from '../../services/apiAuth';
+import InstallPwaButton from '../../ui/InstallPwaButton';
 
 function AdminLogin() {
   const actionData = useActionData();
@@ -10,11 +11,18 @@ function AdminLogin() {
   const isSubmitting = navigation.state === 'submitting';
 
   return (
-    <div className="mx-auto max-w-md px-4 py-10">
-      <h1 className="mb-2 text-2xl font-semibold">Admin Cosa Nostra</h1>
-      <p className="mb-8 text-sm text-stone-500">
-        Ingresa para gestionar la operacion del restaurante.
-      </p>
+    <div className="mx-auto max-w-md px-4 py-8 sm:py-10">
+      <div className="mb-8 text-center">
+        <img
+          src="/Logotipo-oficial.png"
+          alt="Cosa Nostra"
+          className="mx-auto w-[min(68vw,240px)]"
+        />
+        <h1 className="mt-6 text-2xl font-semibold">Administración</h1>
+        <p className="mt-2 text-sm text-stone-500">
+          Ingresa para gestionar la operación del restaurante.
+        </p>
+      </div>
 
       <Form method="POST" className="space-y-5">
         <div className="space-y-2">
@@ -49,6 +57,16 @@ function AdminLogin() {
           {isSubmitting ? 'Ingresando...' : 'Ingresar'}
         </Button>
       </Form>
+
+      <div className="mt-10 border-t border-stone-300 pt-6 text-center">
+        <p className="text-sm font-semibold text-stone-800">
+          Recibe avisos aunque cierres el navegador
+        </p>
+        <p className="mt-1 text-xs text-stone-500">
+          Instala el panel y activa la campana después de ingresar.
+        </p>
+        <InstallPwaButton variant="login" />
+      </div>
     </div>
   );
 }

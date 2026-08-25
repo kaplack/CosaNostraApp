@@ -14,7 +14,6 @@ import AdminPizzaSizes, { loader as adminPizzaSizesLoader } from './features/adm
 import AdminPromotions, { loader as adminPromotionsLoader } from './features/admin/AdminPromotions';
 import AdminSchedule, { loader as adminScheduleLoader } from './features/admin/AdminSchedule';
 import Error from './ui/Error';
-import InstallPwaButton from './ui/InstallPwaButton';
 
 const router = createBrowserRouter([
   { path: '/admin/*', loader: () => redirect('/') },
@@ -47,10 +46,5 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
-  return (
-    <>
-      <RouterProvider router={router} />
-      <InstallPwaButton />
-    </>
-  );
+  return <RouterProvider router={router} />;
 }
