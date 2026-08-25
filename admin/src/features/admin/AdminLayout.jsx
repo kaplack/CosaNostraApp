@@ -41,6 +41,7 @@ import {
 const ORDER_POLL_INTERVAL_MS = 15000;
 const ORDER_SOUND_REPEAT_MS = 25000;
 const ORDER_SOUND_MAX_DURATION_MS = 10 * 60 * 1000;
+const ORDER_SOUND_PREFERENCE_KEY = 'cosanostra_admin_order_sound';
 
 function urlBase64ToUint8Array(value) {
   const padding = '='.repeat((4 - (value.length % 4)) % 4);
@@ -268,7 +269,9 @@ function AdminLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     () => window.localStorage.getItem('adminSidebarCollapsed') === 'true',
   );
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(
+    () => window.localStorage.getItem(ORDER_SOUND_PREFERENCE_KEY) === 'true',
+  );
   const [soundError, setSoundError] = useState('');
   const [newOrderNotice, setNewOrderNotice] = useState(null);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -347,6 +350,34 @@ function AdminLayout() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!soundEnabled) return undefined;
+
+    async function unlockAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      try {
+        const context = audioContextRef.current || new AudioContext();
+        audioContextRef.current = context;
+        if (context.state === 'suspended') await context.resume();
+        if (context.state === 'running') {
+          setSoundError('');
+          window.removeEventListener('pointerdown', unlockAudio);
+          window.removeEventListener('keydown', unlockAudio);
+        }
+      } catch {
+        setSoundError('Toca la pantalla para reactivar el sonido.');
+      }
+    }
+
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, [soundEnabled]);
+
   useEffect(
     function () {
       let cancelled = false;
@@ -368,9 +399,8 @@ function AdminLayout() {
               if (soundEnabled) {
                 const played = await playNewOrderSound();
                 if (!played) {
-                  setSoundEnabled(false);
                   setSoundError(
-                    'El navegador bloqueo el audio. Vuelve a activarlo.',
+                    'Toca la pantalla para permitir que suene el timbre.',
                   );
                 }
               }
@@ -418,8 +448,7 @@ function AdminLayout() {
 
         const played = await playNewOrderSound();
         if (!played) {
-          setSoundEnabled(false);
-          setSoundError('El navegador bloqueo el audio. Vuelve a activarlo.');
+          setSoundError('Toca la pantalla para permitir que suene el timbre.');
         }
       }, ORDER_SOUND_REPEAT_MS);
 
@@ -452,12 +481,14 @@ function AdminLayout() {
   async function toggleOrderSound() {
     if (soundEnabled) {
       setSoundEnabled(false);
+      window.localStorage.setItem(ORDER_SOUND_PREFERENCE_KEY, 'false');
       setSoundError('');
       return;
     }
 
     const played = await playNewOrderSound();
     setSoundEnabled(played);
+    window.localStorage.setItem(ORDER_SOUND_PREFERENCE_KEY, String(played));
     setSoundError(
       played
         ? ''
