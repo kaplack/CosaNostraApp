@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { FaWhatsapp } from 'react-icons/fa';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   FiCheck,
+  FiCopy,
   FiCreditCard,
+  FiDownload,
   FiDollarSign,
   FiHome,
   FiLogIn,
   FiMapPin,
   FiPackage,
+  FiShare2,
+  FiX,
 } from 'react-icons/fi';
 import { MdQrCode2 } from 'react-icons/md';
 import { createHotelLead } from '../../services/apiHotels';
@@ -30,6 +35,74 @@ const initial = {
   acceptTerms: false,
   acceptPrivacy: false,
 };
+
+const HOTEL_PROGRAM_URL = 'https://www.cosanostra.pe/servicios/hoteles';
+
+function ShareHotelProgramModal({ onClose }) {
+  const qrRef = useRef(null);
+  const [message, setMessage] = useState('');
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(HOTEL_PROGRAM_URL);
+    setMessage('Enlace copiado');
+  }
+
+  async function shareProgram() {
+    if (!navigator.share) {
+      await copyLink();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: 'Aliados Cosa Nostra',
+        text: 'Conoce el programa para hoteles de Cosa Nostra.',
+        url: HOTEL_PROGRAM_URL,
+      });
+    } catch (error) {
+      if (error.name !== 'AbortError') setMessage('No pudimos abrir el menú para compartir');
+    }
+  }
+
+  function downloadQr() {
+    const svg = qrRef.current?.querySelector('svg');
+    if (!svg) return;
+    const source = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'qr-aliados-cosa-nostra.svg';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-stone-950/75 p-4" role="dialog" aria-modal="true" aria-labelledby="share-hotel-program-title" onClick={onClose}>
+      <div className="w-full max-w-md border-[4px] border-stone-950 bg-[#fff8e8] p-6 text-center shadow-[8px_8px_0_#f9bd16]" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-start justify-between gap-4 text-left">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[.18em] text-[#d7261e]">Aliados Cosa Nostra</p>
+            <h2 id="share-hotel-program-title" className="cn-display mt-1 text-4xl uppercase">Comparte el programa</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-10 w-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl">
+            <FiX aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-3 text-left text-sm font-semibold text-stone-600">Este QR abre la información general para hoteles. Cada hotel aliado recibirá después su propio QR de pedidos.</p>
+        <div ref={qrRef} className="mx-auto mt-6 w-fit border-[3px] border-stone-950 bg-white p-4">
+          <QRCodeSVG value={HOTEL_PROGRAM_URL} size={220} level="H" includeMargin />
+        </div>
+        <p className="mx-auto mt-3 max-w-xs break-all text-xs text-stone-500">{HOTEL_PROGRAM_URL}</p>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <button type="button" onClick={shareProgram} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-[#d7261e] px-3 py-3 text-xs font-black uppercase text-white"><FiShare2 /> Compartir</button>
+          <button type="button" onClick={copyLink} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-white px-3 py-3 text-xs font-black uppercase"><FiCopy /> Copiar</button>
+          <button type="button" onClick={downloadQr} className="inline-flex items-center justify-center gap-2 border-2 border-stone-950 bg-[#f9bd16] px-3 py-3 text-xs font-black uppercase"><FiDownload /> Descargar</button>
+        </div>
+        {message && <p className="mt-4 text-xs font-black uppercase text-green-700" role="status">{message}</p>}
+      </div>
+    </div>
+  );
+}
 
 const hotelProcessSteps = [
   { text: 'Registra tu hotel sin costo', Icon: FiHome },
@@ -106,7 +179,7 @@ export function LegacyHotelServices() {
     }
   }
   const whatsappUrl = result
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Cosa Nostra, registré la solicitud de afiliación para ${result.hotelName}. Mi código es ${result.code} y quisiera continuar con el proceso.`)}`
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Cosa Nostra, registré la solicitud para que ${result.hotelName} sea hotel aliado. Mi código es ${result.code} y quisiera continuar con el proceso.`)}`
     : '#';
   return (
     <div className="bg-[#f9bd16]">
@@ -126,10 +199,10 @@ export function LegacyHotelServices() {
             Nosotros recibimos el pedido, cobramos y entregamos en recepción.
           </p>
           <a
-            href="#afiliacion"
+            href="#alianza"
             className="cn-shadow mt-6 inline-block border-[3px] border-stone-950 bg-[#d7261e] px-6 py-4 text-sm font-black uppercase text-white"
           >
-            Quiero afiliar mi hotel
+            Quiero ser aliado
           </a>
         </div>
       </section>
@@ -138,14 +211,14 @@ export function LegacyHotelServices() {
           <HotelProcessCards />
         </div>
       </section>
-      <section id="afiliacion" className="cn-paper px-5 py-12 sm:px-8">
+      <section id="alianza" className="cn-paper px-5 py-12 sm:px-8">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[.8fr_1.2fr]">
           <div>
             <p className="text-xs font-black uppercase tracking-[.2em] text-[#d7261e]">
               Sin costo inicial
             </p>
             <h2 className="cn-display mt-2 text-5xl uppercase">
-              Afiliar mi hotel
+              Ser hotel aliado
             </h2>
             <ul className="mt-6 space-y-3 font-semibold">
               {[
@@ -337,6 +410,7 @@ export function LegacyHotelServices() {
 }
 
 export default function HotelServices() {
+  const [showShare, setShowShare] = useState(false);
   const customer = getStoredCustomer();
   const registerUrl = customer
     ? '/account/hotels/new'
@@ -358,12 +432,21 @@ export default function HotelServices() {
             Comparte la carta de Cosa Nostra mediante un QR personalizado.
             Nosotros recibimos el pedido, cobramos y entregamos en recepción.
           </p>
-          <Link
-            to={registerUrl}
-            className="cn-shadow mt-6 inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-6 py-4 text-sm font-black uppercase text-white"
-          >
-            <FiLogIn /> Tengo un hotel y quiero afiliarlo
-          </Link>
+          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
+            <Link
+              to={registerUrl}
+              className="cn-shadow inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#d7261e] px-6 py-4 text-sm font-black uppercase text-white"
+            >
+              <FiLogIn /> Tengo un hotel y quiero ser aliado
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowShare(true)}
+              className="inline-flex items-center gap-2 border-[3px] border-stone-950 bg-[#fff8e8] px-6 py-4 text-sm font-black uppercase shadow-[4px_4px_0_#111312]"
+            >
+              <FiShare2 /> Compartir programa
+            </button>
+          </div>
         </div>
       </section>
       <section className="border-b-[5px] border-stone-950 px-5 py-10 sm:px-8">
@@ -418,6 +501,7 @@ export default function HotelServices() {
           </div>
         </div>
       </section>
+      {showShare && <ShareHotelProgramModal onClose={() => setShowShare(false)} />}
     </div>
   );
 }

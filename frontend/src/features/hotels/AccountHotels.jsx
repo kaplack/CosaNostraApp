@@ -201,7 +201,7 @@ export default function AccountHotels({ registration = false }) {
               <div className="p-5">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[.18em] text-green-700">
-                    Hotel afiliado
+                    Hotel aliado
                   </p>
                   <h2 className="mt-1 text-xl font-black">{hotel.name}</h2>
                   <p className="text-sm text-stone-600">
@@ -306,7 +306,7 @@ export default function AccountHotels({ registration = false }) {
       </Link>
       <div className="mx-auto mt-5 max-w-3xl border-[4px] border-stone-950 bg-[#fff8e8] p-5 shadow-[7px_7px_0_#111312] sm:p-8">
         <p className="text-xs font-black uppercase tracking-[.2em] text-[#d7261e]">
-          Solicitud de afiliación
+          Solicitud para ser aliado
         </p>
         <h1 className="cn-display mt-2 text-4xl uppercase">Registrar hotel</h1>
         <form onSubmit={submit} className="mt-7">
