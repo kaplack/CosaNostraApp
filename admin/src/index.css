@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cn-yellow: #f9bd16;
+  --cn-red: #d7261e;
+  --cn-ink: #111312;
+  --cn-cream: #f2e5ce;
+  --cn-blue: #1779a8;
+  --cn-paper: #fff8e8;
+}
+
+body {
+  background: var(--cn-paper);
+  color: var(--cn-ink);
+}
+
+@layer utilities {
+  .cn-paper {
+    background-color: var(--cn-paper);
+    background-image:
+      radial-gradient(circle at 15% 20%, rgb(17 19 18 / 0.06) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 80% 65%, rgb(215 38 30 / 0.08) 0 1px, transparent 1.5px);
+    background-size: 23px 23px, 31px 31px;
+  }
+
+  .cn-halftone-blue {
+    background-image: radial-gradient(circle, rgb(23 121 168 / 0.7) 0 1.5px, transparent 1.8px);
+    background-size: 9px 9px;
+  }
+
+  .cn-newsprint {
+    background-color: #ece1c85e;
+    background-image: radial-gradient(circle, rgb(17 19 18 / 0.11) 0 0.8px, transparent 1px);
+    background-size: 7px 7px;
+  }
+
+  .cn-newsprint-panel {
+    background-color: var(--cn-paper);
+    background-image:
+      radial-gradient(circle, rgb(17 19 18 / 0.14) 0 0.9px, transparent 1.1px),
+      radial-gradient(circle, rgb(215 38 30 / 0.07) 0 0.8px, transparent 1px);
+    background-size: 7px 7px, 11px 11px;
+  }
+
+  .cn-menu-sheet.is-animating {
+    transition: transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cn-menu-sheet.is-animating {
+      transition-duration: 1ms;
+    }
+  }
+
+  .cn-display {
+    font-family: Impact, 'Anton', Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    font-synthesis: style;
+    font-weight: 400;
+    font-stretch: condensed;
+    letter-spacing: -0.025em;
+  }
+
+  .cn-shadow {
+    box-shadow: 5px 5px 0 var(--cn-ink);
+  }
+
+  .saved-pizza-action {
+    display: grid;
+    height: 2.5rem;
+    width: 2.5rem;
+    place-items: center;
+    border: 2px solid var(--cn-ink);
+    font-size: 1.125rem;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .saved-pizza-action:hover,
+  .saved-pizza-action:focus-visible {
+    transform: translateY(-2px);
+    background-color: var(--cn-yellow);
+    outline: 2px solid var(--cn-blue);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .input {
+    @apply rounded-full border border-stone-200 px-4 py-2 text-sm transition-all duration-300 placeholder:text-stone-400 focus:outline-none focus:ring focus:ring-yellow-400 md:px-6 md:py-3;
+  }
+}
+
+/* https://dev.to/afif/i-made-100-css-loaders-for-your-next-project-4eje */
+.loader {
+  width: 45px;
+  aspect-ratio: 0.75;
+  --c: no-repeat linear-gradient(theme(colors.stone.800) 0 0);
+  background:
+    var(--c) 0% 50%,
+    var(--c) 50% 50%,
+    var(--c) 100% 50%;
+  background-size: 20% 50%;
+  animation: loading 1s infinite linear;
+}
+
+@keyframes loading {
+  20% {
+    background-position:
+      0% 0%,
+      50% 50%,
+      100% 50%;
+  }
+  40% {
+    background-position:
+      0% 100%,
+      50% 0%,
+      100% 50%;
+  }
+  60% {
+    background-position:
+      0% 50%,
+      50% 100%,
+      100% 0%;
+  }
+  80% {
+    background-position:
+      0% 50%,
+      50% 50%,
+      100% 100%;
+  }
+}
