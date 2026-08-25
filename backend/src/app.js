@@ -26,6 +26,7 @@ import restaurantSettingRoutes from './routes/restaurantSettingRoutes.js';
 import adminRestaurantSettingRoutes from './routes/adminRestaurantSettingRoutes.js';
 import hotelRoutes from './routes/hotelRoutes.js';
 import adminHotelRoutes from './routes/adminHotelRoutes.js';
+import adminPushRoutes from './routes/adminPushRoutes.js';
 
 const app = express();
 
@@ -59,6 +60,7 @@ app.use('/api/admin/community', adminCommunityRoutes);
 app.use('/api/admin/promotions', adminPromotionRoutes);
 app.use('/api/admin/restaurant-settings', adminRestaurantSettingRoutes);
 app.use('/api/admin/hotels', adminHotelRoutes);
+app.use('/api/admin/push', adminPushRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -25,14 +25,28 @@ import {
   FiVolume2,
   FiVolumeX,
   FiClock,
+  FiBell,
+  FiBellOff,
 } from 'react-icons/fi';
 import { clearSession, getCurrentAdmin } from '../../services/apiAuth';
 import { getAdminOrders } from '../../services/apiAdminOrders';
 import Loader from '../../ui/Loader';
+import {
+  deletePushSubscription,
+  getPushConfiguration,
+  savePushSubscription,
+} from '../../services/apiAdminPush';
 
 const ORDER_POLL_INTERVAL_MS = 15000;
 const ORDER_SOUND_REPEAT_MS = 25000;
 const ORDER_SOUND_MAX_DURATION_MS = 10 * 60 * 1000;
+
+function urlBase64ToUint8Array(value) {
+  const padding = '='.repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  return Uint8Array.from([...raw].map((character) => character.charCodeAt(0)));
+}
 
 const navigationGroups = [
   {
@@ -255,10 +269,29 @@ function AdminLayout() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundError, setSoundError] = useState('');
   const [newOrderNotice, setNewOrderNotice] = useState(null);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState('');
   const knownOrderIdsRef = useRef(null);
   const audioContextRef = useRef(null);
   const navigation = useNavigation();
   const isLoading = navigation.state === 'loading';
+  const pushSupported =
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window;
+
+  useEffect(function () {
+    if (!pushSupported) return undefined;
+    let cancelled = false;
+    navigator.serviceWorker.ready
+      .then((registration) => registration.pushManager.getSubscription())
+      .then((subscription) => {
+        if (!cancelled) setPushEnabled(Boolean(subscription));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [pushSupported]);
 
   function toggleSidebarCollapse() {
     setIsSidebarCollapsed((current) => {
@@ -430,13 +463,62 @@ function AdminLayout() {
     );
   }
 
+  async function togglePushNotifications() {
+    if (!pushSupported || pushBusy) return;
+    setPushBusy(true);
+    setPushError('');
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const current = await registration.pushManager.getSubscription();
+      if (current) {
+        await deletePushSubscription(current.endpoint);
+        await current.unsubscribe();
+        setPushEnabled(false);
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        throw new Error('Debes permitir las notificaciones en la configuración del sitio.');
+      }
+      const configuration = await getPushConfiguration();
+      if (!configuration?.enabled || !configuration.publicKey) {
+        throw new Error('Las notificaciones todavía no están configuradas en el servidor.');
+      }
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(configuration.publicKey),
+      });
+      await savePushSubscription(subscription.toJSON());
+      setPushEnabled(true);
+    } catch (error) {
+      setPushError(error.message || 'No pudimos activar las notificaciones.');
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
   return (
     <div
       className={`min-h-screen bg-stone-50 lg:grid ${isSidebarCollapsed ? 'lg:grid-cols-[80px_minmax(0,1fr)]' : 'lg:grid-cols-[240px_minmax(0,1fr)]'}`}
     >
       {isLoading && <Loader />}
 
-      <div className="group fixed bottom-4 right-4 z-40">
+      <div className="fixed bottom-4 right-4 z-40 flex gap-2">
+        {pushSupported && (
+          <button
+            type="button"
+            onClick={togglePushNotifications}
+            disabled={pushBusy}
+            aria-label={pushEnabled ? 'Desactivar notificaciones' : 'Activar notificaciones'}
+            aria-pressed={pushEnabled}
+            title={pushEnabled ? 'Notificaciones activas' : 'Activar notificaciones con la app cerrada'}
+            className={`grid h-12 w-12 place-items-center rounded-full border text-xl shadow-lg transition-transform hover:scale-105 disabled:opacity-60 ${pushEnabled ? 'border-blue-300 bg-blue-100 text-blue-900' : 'border-stone-300 bg-white text-stone-800'}`}
+          >
+            {pushEnabled ? <FiBell aria-hidden="true" /> : <FiBellOff aria-hidden="true" />}
+          </button>
+        )}
+        <div className="group relative">
         <span
           role="tooltip"
           className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-stone-950 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
@@ -466,11 +548,18 @@ function AdminLayout() {
             <FiVolumeX aria-hidden="true" />
           )}
         </button>
+        </div>
       </div>
 
       {soundError && (
         <p className="fixed bottom-20 right-4 z-40 max-w-xs rounded-md bg-red-100 px-3 py-2 text-xs font-semibold text-red-800 shadow-lg">
           {soundError}
+        </p>
+      )}
+
+      {pushError && (
+        <p className="fixed bottom-20 right-4 z-40 max-w-xs rounded-md bg-red-100 px-3 py-2 text-xs font-semibold text-red-800 shadow-lg">
+          {pushError}
         </p>
       )}
 

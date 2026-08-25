@@ -12,6 +12,7 @@ import { CustomerVincuLink, VincuLinkAttempt, VincuPointsOperation } from './vin
 import { Promotion } from './promotionModel.js';
 import { RestaurantSetting } from './restaurantSettingModel.js';
 import { Hotel, HotelLead, HotelSettlement, HotelCommissionAdjustment, HotelUser } from './hotelModel.js';
+import { AdminPushSubscription } from './adminPushSubscriptionModel.js';
 
 MenuCategory.hasMany(MenuItem, { foreignKey: 'categoryId', as: 'menuItems' });
 MenuItem.belongsTo(MenuCategory, { foreignKey: 'categoryId', as: 'category' });
@@ -24,6 +25,8 @@ User.hasMany(VincuPointsOperation, { foreignKey: 'customerId', as: 'vincuPointsO
 VincuPointsOperation.belongsTo(User, { foreignKey: 'customerId', as: 'customer' });
 Order.hasOne(VincuPointsOperation, { foreignKey: 'orderId', as: 'vincuPointsOperation' });
 VincuPointsOperation.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+User.hasMany(AdminPushSubscription, { foreignKey: 'userId', as: 'pushSubscriptions' });
+AdminPushSubscription.belongsTo(User, { foreignKey: 'userId', as: 'admin' });
 
 export {
   CustomerAddress,
@@ -48,4 +51,5 @@ export {
   HotelSettlement,
   HotelCommissionAdjustment,
   HotelUser,
+  AdminPushSubscription,
 };

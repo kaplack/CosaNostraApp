@@ -15,6 +15,7 @@ import { findHotelByCode } from '../models/hotelModel.js';
 import { MenuItem } from '../models/menuModel.js';
 import { MenuCategory } from '../models/menuCategoryModel.js';
 import { deleteObject, uploadPaymentProof } from '../services/s3Service.js';
+import { notifyNewOrder } from '../services/pushNotificationService.js';
 import {
   calculateOrderPrice,
   calculatePriorityPrice,
@@ -232,6 +233,10 @@ export async function createOrder(req, res, next) {
       commissionAmount: commission?.commissionAmount || 0,
       commissionStatus: hotel ? 'pending' : null,
       commissionBreakdown: commission?.rows || [],
+    });
+
+    void notifyNewOrder(order).catch((error) => {
+      console.error('Could not notify admins about new order', error.message);
     });
 
     res.status(201).json({ status: 'success', data: order });

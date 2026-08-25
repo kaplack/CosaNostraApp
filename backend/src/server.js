@@ -3,12 +3,14 @@ import { sequelize } from './config/db.js';
 import { env } from './config/env.js';
 import { seedInitialData } from './config/seed.js';
 import { startVincuPointsRetryJob, stopVincuPointsRetryJob } from './jobs/vincuPointsRetryJob.js';
+import { AdminPushSubscription } from './models/adminPushSubscriptionModel.js';
 import './models/index.js';
 
 let server;
 
 try {
   await sequelize.authenticate();
+  await AdminPushSubscription.sync();
 
   if (env.nodeEnv === 'development') {
     await sequelize.sync({ alter: env.dbSyncAlter });
