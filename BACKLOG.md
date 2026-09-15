@@ -93,6 +93,11 @@ Decisiones base:
 
 ### 3. Admin base
 
+- [x] Agregar tarjeta `QR · Arma tu pizza` al Dashboard, debajo del resumen operativo:
+  - Apuntar a `https://www.cosanostra.pe/builder` en la web publica.
+  - Descargar el QR en PNG, copiar el enlace y abrir el constructor en una nueva pestana.
+  - Mantener la tarjeta en el admin independiente y en el admin del frontend.
+  - Funcionamiento validado manualmente por el usuario; sin pruebas automatizadas para esta tarea por solicitud expresa.
 - [x] Reemplazar el Panel por un Dashboard operativo y responsive:
   - Resumir pedidos activos, ventas entregadas, pagos por revisar y disponibilidad de carta e insumos.
   - Mostrar pedidos recientes y cantidades por estado con acceso directo a Pedidos.

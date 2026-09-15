@@ -1,4 +1,6 @@
 ﻿node_modules/
+# Documentacion local del proyecto
+/docs/
 dist/
 .env
 .env.*

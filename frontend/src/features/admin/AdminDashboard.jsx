@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import BuilderQrCard from './BuilderQrCard';
 import {
   FiAlertCircle,
   FiArrowRight,
@@ -193,6 +194,8 @@ function AdminDashboard() {
           </div>
         </article>
       </section>
+
+      <BuilderQrCard />
 
       <section aria-labelledby="comunidad-title">
         <SectionHeader title="Comunidad" description="Contenido creado por clientes y moderación pendiente." to="/admin/community" linkLabel="Ver aprobaciones" />
